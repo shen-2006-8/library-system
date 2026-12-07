@@ -77,12 +77,14 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public User register(String username, String password, String realName) {
-        Long count = userMapper.selectCount(new LambdaQueryWrapper<User>().eq(User::getUsername, username));
+        // 按活跃账号名校验唯一；软删用户的 username_active 为 NULL，不占用用户名，可同名重注册
+        Long count = userMapper.selectCount(new LambdaQueryWrapper<User>().eq(User::getUsernameActive, username));
         if (count != null && count > 0) {
             throw new BusinessException(400, "用户名已存在");
         }
         User user = new User();
         user.setUsername(username);
+        user.setUsernameActive(username);
         user.setPassword(passwordEncoder.encode(password));
         user.setRealName(realName);
         user.setRole("READER");

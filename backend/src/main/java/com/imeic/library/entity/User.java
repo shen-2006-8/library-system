@@ -1,5 +1,6 @@
 package com.imeic.library.entity;
 
+import com.baomidou.mybatisplus.annotation.FieldStrategy;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -22,6 +23,10 @@ public class User {
 
     private String username;
 
+    /** 活跃账号名（软删置 NULL），唯一索引；与 username 一致，软删时置空以支持同名重注册 */
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    private String usernameActive;
+
     @JsonIgnore
     private String password;
 
@@ -41,6 +46,17 @@ public class User {
     @TableLogic
     @TableField("deleted")
     private Integer deleted;
+
+    /** 黑名单：0 正常 / 1 限制借阅 */
+    private Integer blacklist;
+
+    /** 拉黑原因 */
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    private String blacklistReason;
+
+    /** 拉黑时间 */
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    private LocalDateTime blacklistTime;
 
     @TableField("create_time")
     private LocalDateTime createTime;

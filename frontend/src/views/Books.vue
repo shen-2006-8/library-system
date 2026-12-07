@@ -30,9 +30,10 @@
           </template>
         </el-table-column>
         <el-table-column prop="date" label="出版日期" width="120" />
-        <el-table-column label="操作" width="200" fixed="right">
+        <el-table-column label="操作" width="220" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" size="small" @click="doBorrow(row)">借阅</el-button>
+            <el-button v-if="row.stock > 0" link type="primary" size="small" @click="doBorrow(row)">借阅</el-button>
+            <el-button v-else link type="success" size="small" @click="doReserve(row)">预约</el-button>
             <template v-if="store.canManageBooks()">
               <el-button link type="warning" size="small" @click="openEdit(row)">编辑</el-button>
               <el-button link type="danger" size="small" @click="doDelete(row)">删除</el-button>
@@ -110,6 +111,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import bookApi from '../api/book'
 import borrowApi from '../api/borrow'
+import reservationApi from '../api/reservation'
 import { useUserStore } from '../store/user'
 
 const store = useUserStore()
@@ -185,6 +187,17 @@ async function doBorrow(row) {
     await ElMessageBox.confirm(`确认借阅《${row.bookname}》？借期 30 天。`, '借阅确认', { type: 'info' })
     await borrowApi.borrow(row.id)
     ElMessage.success('借阅成功')
+    loadData()
+  } catch (e) {
+    // 用户取消或业务失败（拦截器已提示）
+  }
+}
+
+async function doReserve(row) {
+  try {
+    await ElMessageBox.confirm(`《${row.bookname}》暂无库存，确认预约排队？`, '预约确认', { type: 'info' })
+    await reservationApi.reserve(row.id)
+    ElMessage.success('预约成功，到馆后将通知您')
     loadData()
   } catch (e) {
     // 用户取消或业务失败（拦截器已提示）

@@ -12,4 +12,10 @@ public interface UserService {
     void updateRole(Long id, String role);
     void delete(Long id);
     Map<String, Object> roleDistribution();
+
+    /** 拉黑（限制借阅） */
+    void block(Long id, String reason);
+
+    /** 解除黑名单 */
+    void unblock(Long id);
 }

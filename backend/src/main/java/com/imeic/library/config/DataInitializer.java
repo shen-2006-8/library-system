@@ -47,6 +47,7 @@ public class DataInitializer implements CommandLineRunner {
             if (user == null) {
                 User newUser = new User();
                 newUser.setUsername(username);
+                newUser.setUsernameActive(username);
                 newUser.setPassword(passwordEncoder.encode("123456"));
                 newUser.setRealName(acc[1]);
                 newUser.setRole(acc[2]);
@@ -56,11 +57,15 @@ public class DataInitializer implements CommandLineRunner {
                 newUser.setCreateTime(LocalDateTime.now());
                 userMapper.insert(newUser);
                 log.info("已创建演示账号: {} ({})", username, acc[2]);
-            } else if (!passwordEncoder.matches("123456", user.getPassword())) {
-                // 密码哈希无效或与 SQL 预置不一致时，重置为 123456，保证演示可用
+            } else if (!passwordEncoder.matches("123456", user.getPassword())
+                    || user.getUsernameActive() == null) {
+                // 密码哈希无效或与 SQL 预置不一致时重置为 123456；同时回填活跃账号名
                 user.setPassword(passwordEncoder.encode("123456"));
+                if (user.getUsernameActive() == null) {
+                    user.setUsernameActive(username);
+                }
                 userMapper.updateById(user);
-                log.info("已重置演示账号密码: {}", username);
+                log.info("已重置演示账号: {}", username);
             }
         }
     }

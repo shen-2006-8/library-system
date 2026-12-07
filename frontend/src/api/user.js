@@ -12,5 +12,11 @@ export default {
   },
   delete(id) {
     return request.delete(`/admin/users/${id}`)
+  },
+  block(id, reason) {
+    return request.put(`/admin/users/${id}/block`, null, { params: { reason } })
+  },
+  unblock(id) {
+    return request.put(`/admin/users/${id}/unblock`)
   }
 }

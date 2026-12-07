@@ -11,10 +11,13 @@ import java.util.Map;
 @Mapper
 public interface BorrowRecordMapper extends BaseMapper<BorrowRecord> {
 
+    String INFO_COLUMNS = "br.id, br.user_id AS userId, br.book_id AS bookId, br.borrow_date AS borrowDate, " +
+            "br.due_date AS dueDate, br.return_date AS returnDate, br.status, br.active, br.renew_count AS renewCount, " +
+            "br.overdue_fee AS overdueFee, br.fee_status AS feeStatus, br.create_time AS createTime, " +
+            "b.bookname AS bookName, u.username AS username ";
+
     /** 借阅记录联表查询（带书名、用户名） */
-    @Select("SELECT br.id, br.user_id AS userId, br.book_id AS bookId, br.borrow_date AS borrowDate, " +
-            "br.due_date AS dueDate, br.return_date AS returnDate, br.status, br.create_time AS createTime, " +
-            "b.bookname AS bookName, u.username AS username " +
+    @Select("SELECT " + INFO_COLUMNS +
             "FROM borrow_record br " +
             "LEFT JOIN bookinfo b ON br.book_id = b.id " +
             "LEFT JOIN users u ON br.user_id = u.id " +
@@ -22,9 +25,7 @@ public interface BorrowRecordMapper extends BaseMapper<BorrowRecord> {
     List<BorrowRecord> selectAllWithInfo();
 
     /** 按用户查询借阅记录 */
-    @Select("SELECT br.id, br.user_id AS userId, br.book_id AS bookId, br.borrow_date AS borrowDate, " +
-            "br.due_date AS dueDate, br.return_date AS returnDate, br.status, br.create_time AS createTime, " +
-            "b.bookname AS bookName, u.username AS username " +
+    @Select("SELECT " + INFO_COLUMNS +
             "FROM borrow_record br " +
             "LEFT JOIN bookinfo b ON br.book_id = b.id " +
             "LEFT JOIN users u ON br.user_id = u.id " +

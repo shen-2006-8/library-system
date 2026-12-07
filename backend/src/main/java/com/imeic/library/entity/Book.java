@@ -10,7 +10,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * 图书实体：对应现有 bookinfo 表，新增 stock（库存）与 create_time
+ * 图书实体：对应现有 bookinfo 表
  */
 @Data
 @TableName("bookinfo")
@@ -34,6 +34,18 @@ public class Book {
 
     /** 库存数量 */
     private Integer stock;
+
+    /** 在馆状态：AVAILABLE 在馆 / BORROWED_OUT 借出 / RESERVED 预约中 / MAINTENANCE 维修 / OFF_SHELF 下架 */
+    private String status;
+
+    /** 楼层 */
+    private String locationFloor;
+
+    /** 书架 */
+    private String locationShelf;
+
+    /** 层位 */
+    private String locationPosition;
 
     @TableField("create_time")
     private LocalDateTime createTime;

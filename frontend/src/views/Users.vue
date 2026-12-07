@@ -31,13 +31,22 @@
             </el-tag>
           </template>
         </el-table-column>
+        <el-table-column label="黑名单" width="100">
+          <template #default="{ row }">
+            <el-tag :type="row.blacklist === 1 ? 'danger' : 'info'" size="small">
+              {{ row.blacklist === 1 ? '已拉黑' : '正常' }}
+            </el-tag>
+          </template>
+        </el-table-column>
         <el-table-column prop="createTime" label="注册时间" width="170" />
-        <el-table-column label="操作" width="150" fixed="right">
+        <el-table-column label="操作" width="220" fixed="right">
           <template #default="{ row }">
             <el-button link :type="row.status === 1 ? 'danger' : 'success'" size="small"
                        @click="toggleStatus(row)">
               {{ row.status === 1 ? '禁用' : '启用' }}
             </el-button>
+            <el-button v-if="row.blacklist !== 1" link type="warning" size="small" @click="doBlock(row)">拉黑</el-button>
+            <el-button v-else link type="success" size="small" @click="doUnblock(row)">解除</el-button>
             <el-button link type="danger" size="small" @click="doDelete(row)">删除</el-button>
           </template>
         </el-table-column>
@@ -86,6 +95,26 @@ async function toggleStatus(row) {
   const newStatus = row.status === 1 ? 0 : 1
   await userApi.updateStatus(row.id, newStatus)
   ElMessage.success(newStatus === 1 ? '已启用' : '已禁用')
+  loadData()
+}
+
+async function doBlock(row) {
+  try {
+    await ElMessageBox.prompt(`拉黑「${row.username}」将限制其借阅，请填写原因：`, '拉黑确认', {
+      confirmButtonText: '确认拉黑',
+      cancelButtonText: '取消',
+      inputPlaceholder: '如：恶意欠费/违规借阅'
+    }).then(async ({ value }) => {
+      await userApi.block(row.id, value)
+      ElMessage.success('已拉黑')
+      loadData()
+    })
+  } catch (e) {}
+}
+
+async function doUnblock(row) {
+  await userApi.unblock(row.id)
+  ElMessage.success('已解除黑名单')
   loadData()
 }
 
