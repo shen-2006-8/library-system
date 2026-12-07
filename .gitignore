@@ -1,0 +1,59 @@
+target/
+**/target/
+**/node_modules/
+**/dist/
+out/
+# 旧版 Servlet/JSP 作业归档：仅供参考，不参与构建、不入库（如需归档可另行打包附件）
+legacy/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+.kotlin
+
+### IntelliJ IDEA ###
+.idea/
+*.iws
+*.iml
+*.ipr
+
+### Eclipse ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+### Mac OS ###
+.DS_Store
+
+### 环境变量 / 密钥（禁止入库） ###
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+
+### 数据库备份 / 导出产物（结构脚本入库，数据备份不入库） ###
+backup_*.sql
+*.sql.bak
+*.dump
+
+### 日志 ###
+logs/
+*.log

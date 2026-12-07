@@ -1,0 +1,16 @@
+import request from '../utils/request'
+
+export default {
+  list(params) {
+    return request.get('/admin/users', { params })
+  },
+  updateStatus(id, status) {
+    return request.put(`/admin/users/${id}/status`, null, { params: { status } })
+  },
+  updateRole(id, role) {
+    return request.put(`/admin/users/${id}/role`, null, { params: { role } })
+  },
+  delete(id) {
+    return request.delete(`/admin/users/${id}`)
+  }
+}

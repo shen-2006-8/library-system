@@ -1,0 +1,204 @@
+<template>
+  <div class="page-container">
+    <div class="page-header">
+      <div class="page-title">图书管理</div>
+      <div class="header-actions">
+        <el-input v-model="keyword" placeholder="搜索书名/作者/ISBN" clearable style="width: 240px"
+                  @keyup.enter="loadData" @clear="loadData">
+          <template #prefix><el-icon><Search /></el-icon></template>
+        </el-input>
+        <el-button type="primary" @click="loadData"><el-icon><Search /></el-icon> 搜索</el-button>
+        <el-button v-if="store.canManageBooks()" type="success" @click="openAdd">
+          <el-icon><Plus /></el-icon> 新增图书
+        </el-button>
+      </div>
+    </div>
+
+    <el-card shadow="never">
+      <el-table :data="books" v-loading="loading" stripe style="width: 100%">
+        <el-table-column prop="id" label="编号" width="70" />
+        <el-table-column prop="bookname" label="书名" min-width="150" />
+        <el-table-column prop="author" label="作者" width="120" />
+        <el-table-column prop="isbn" label="ISBN" width="150" />
+        <el-table-column prop="publish" label="出版社" width="150" />
+        <el-table-column prop="price" label="价格" width="90">
+          <template #default="{ row }">¥{{ row.price }}</template>
+        </el-table-column>
+        <el-table-column prop="stock" label="库存" width="90">
+          <template #default="{ row }">
+            <el-tag :type="row.stock > 0 ? 'success' : 'danger'" size="small">{{ row.stock }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="date" label="出版日期" width="120" />
+        <el-table-column label="操作" width="200" fixed="right">
+          <template #default="{ row }">
+            <el-button link type="primary" size="small" @click="doBorrow(row)">借阅</el-button>
+            <template v-if="store.canManageBooks()">
+              <el-button link type="warning" size="small" @click="openEdit(row)">编辑</el-button>
+              <el-button link type="danger" size="small" @click="doDelete(row)">删除</el-button>
+            </template>
+          </template>
+        </el-table-column>
+      </el-table>
+
+      <div class="pagination">
+        <el-pagination
+          v-model:current-page="current" v-model:page-size="size"
+          :page-sizes="[10, 20, 50]" :total="total"
+          layout="total, sizes, prev, pager, next, jumper"
+          @size-change="loadData" @current-change="loadData"
+        />
+      </div>
+    </el-card>
+
+    <!-- 新增/编辑对话框 -->
+    <el-dialog v-model="dialogVisible" :title="editId ? '编辑图书' : '新增图书'" width="600px">
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="80px">
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="书名" prop="bookname">
+              <el-input v-model="form.bookname" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="作者" prop="author">
+              <el-input v-model="form.author" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="ISBN" prop="isbn">
+              <el-input v-model="form.isbn" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="出版社" prop="publish">
+              <el-input v-model="form.publish" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="价格" prop="price">
+              <el-input-number v-model="form.price" :min="0" :precision="2" style="width:100%" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="库存" prop="stock">
+              <el-input-number v-model="form.stock" :min="0" style="width:100%" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="出版日期">
+              <el-date-picker v-model="form.date" type="date" value-format="YYYY-MM-DD" style="width:100%" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="封面路径">
+              <el-input v-model="form.pic" placeholder="如 1.jpg" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
+      <template #footer>
+        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="saving" @click="save">确定</el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup>
+import { ref, reactive, onMounted } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import bookApi from '../api/book'
+import borrowApi from '../api/borrow'
+import { useUserStore } from '../store/user'
+
+const store = useUserStore()
+const loading = ref(false)
+const saving = ref(false)
+const books = ref([])
+const total = ref(0)
+const current = ref(1)
+const size = ref(10)
+const keyword = ref('')
+const dialogVisible = ref(false)
+const editId = ref(null)
+const formRef = ref()
+const form = reactive({ bookname: '', author: '', isbn: '', publish: '', price: 0, stock: 0, date: '', pic: '' })
+const rules = {
+  bookname: [{ required: true, message: '请输入书名', trigger: 'blur' }],
+  author: [{ required: true, message: '请输入作者', trigger: 'blur' }],
+  isbn: [{ required: true, message: '请输入ISBN', trigger: 'blur' }]
+}
+
+async function loadData() {
+  loading.value = true
+  try {
+    const res = await bookApi.list({ current: current.value, size: size.value, keyword: keyword.value })
+    books.value = res.data.records
+    total.value = res.data.total
+  } finally {
+    loading.value = false
+  }
+}
+
+function openAdd() {
+  editId.value = null
+  Object.assign(form, { bookname: '', author: '', isbn: '', publish: '', price: 0, stock: 0, date: '', pic: '' })
+  dialogVisible.value = true
+}
+
+function openEdit(row) {
+  editId.value = row.id
+  Object.assign(form, row)
+  dialogVisible.value = true
+}
+
+async function save() {
+  await formRef.value.validate(async valid => {
+    if (!valid) return
+    saving.value = true
+    try {
+      if (editId.value) await bookApi.update(editId.value, form)
+      else await bookApi.add(form)
+      ElMessage.success(editId.value ? '更新成功' : '添加成功')
+      dialogVisible.value = false
+      loadData()
+    } finally {
+      saving.value = false
+    }
+  })
+}
+
+async function doDelete(row) {
+  try {
+    await ElMessageBox.confirm(`确认删除《${row.bookname}》？`, '提示', { type: 'warning' })
+    await bookApi.delete(row.id)
+    ElMessage.success('删除成功')
+    loadData()
+  } catch (e) {
+    // 用户取消
+  }
+}
+
+async function doBorrow(row) {
+  try {
+    await ElMessageBox.confirm(`确认借阅《${row.bookname}》？借期 30 天。`, '借阅确认', { type: 'info' })
+    await borrowApi.borrow(row.id)
+    ElMessage.success('借阅成功')
+    loadData()
+  } catch (e) {
+    // 用户取消或业务失败（拦截器已提示）
+  }
+}
+
+onMounted(loadData)
+</script>
+
+<style scoped>
+.header-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.pagination { display: flex; justify-content: flex-end; margin-top: 20px; }
+@media (max-width: 768px) {
+  .header-actions { width: 100%; }
+  .header-actions .el-input { width: 100% !important; }
+}
+</style>

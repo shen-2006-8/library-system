@@ -1,0 +1,106 @@
+<template>
+  <div class="page-container">
+    <div class="page-header">
+      <div class="page-title">用户管理</div>
+      <el-input v-model="keyword" placeholder="搜索用户名/姓名" clearable style="width: 240px"
+                @keyup.enter="loadData" @clear="loadData">
+        <template #prefix><el-icon><Search /></el-icon></template>
+      </el-input>
+    </div>
+
+    <el-card shadow="never">
+      <el-table :data="users" v-loading="loading" stripe style="width: 100%">
+        <el-table-column prop="id" label="编号" width="70" />
+        <el-table-column prop="username" label="用户名" width="130" />
+        <el-table-column prop="realName" label="姓名" width="120" />
+        <el-table-column prop="role" label="角色" width="130">
+          <template #default="{ row }">
+            <el-select :model-value="row.role" size="small" @change="v => changeRole(row, v)">
+              <el-option label="读者" value="READER" />
+              <el-option label="图书管理员" value="LIBRARIAN" />
+              <el-option label="系统管理员" value="ADMIN" />
+            </el-select>
+          </template>
+        </el-table-column>
+        <el-table-column prop="phone" label="电话" width="140" />
+        <el-table-column prop="email" label="邮箱" min-width="180" />
+        <el-table-column prop="status" label="状态" width="100">
+          <template #default="{ row }">
+            <el-tag :type="row.status === 1 ? 'success' : 'danger'" size="small">
+              {{ row.status === 1 ? '正常' : '禁用' }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="createTime" label="注册时间" width="170" />
+        <el-table-column label="操作" width="150" fixed="right">
+          <template #default="{ row }">
+            <el-button link :type="row.status === 1 ? 'danger' : 'success'" size="small"
+                       @click="toggleStatus(row)">
+              {{ row.status === 1 ? '禁用' : '启用' }}
+            </el-button>
+            <el-button link type="danger" size="small" @click="doDelete(row)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+
+      <div class="pagination">
+        <el-pagination v-model:current-page="current" v-model:page-size="size"
+                       :page-sizes="[10, 20, 50]" :total="total"
+                       layout="total, sizes, prev, pager, next"
+                       @size-change="loadData" @current-change="loadData" />
+      </div>
+    </el-card>
+  </div>
+</template>
+
+<script setup>
+import { ref, onMounted } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import userApi from '../api/user'
+
+const loading = ref(false)
+const users = ref([])
+const total = ref(0)
+const current = ref(1)
+const size = ref(10)
+const keyword = ref('')
+
+async function loadData() {
+  loading.value = true
+  try {
+    const res = await userApi.list({ current: current.value, size: size.value, keyword: keyword.value })
+    users.value = res.data.records
+    total.value = res.data.total
+  } finally {
+    loading.value = false
+  }
+}
+
+async function changeRole(row, role) {
+  await userApi.updateRole(row.id, role)
+  ElMessage.success('角色已更新')
+  loadData()
+}
+
+async function toggleStatus(row) {
+  const newStatus = row.status === 1 ? 0 : 1
+  await userApi.updateStatus(row.id, newStatus)
+  ElMessage.success(newStatus === 1 ? '已启用' : '已禁用')
+  loadData()
+}
+
+async function doDelete(row) {
+  try {
+    await ElMessageBox.confirm(`确认删除用户「${row.username}」？`, '提示', { type: 'warning' })
+    await userApi.delete(row.id)
+    ElMessage.success('删除成功')
+    loadData()
+  } catch (e) {}
+}
+
+onMounted(loadData)
+</script>
+
+<style scoped>
+.pagination { display: flex; justify-content: flex-end; margin-top: 20px; }
+</style>
