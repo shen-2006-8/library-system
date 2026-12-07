@@ -11,7 +11,6 @@ import com.imeic.library.mapper.BorrowRecordMapper;
 import com.imeic.library.mapper.FeeRecordMapper;
 import com.imeic.library.service.ConfigKeys;
 import com.imeic.library.service.FeeService;
-import com.imeic.library.service.NotificationService;
 import com.imeic.library.service.SystemConfigService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -32,7 +31,6 @@ public class FeeServiceImpl implements FeeService {
     private final BorrowRecordMapper borrowRecordMapper;
     private final BookMapper bookMapper;
     private final SystemConfigService systemConfigService;
-    private final NotificationService notificationService;
 
     @Override
     public int overdueDays(BorrowRecord record, LocalDate baseDate) {
@@ -174,10 +172,6 @@ public class FeeServiceImpl implements FeeService {
                 borrowRecordMapper.updateById(record);
             }
         }
-
-        notificationService.notify(feeRecord.getUserId(), "FEE_NOTICE", "缴费成功",
-                "您缴纳的逾期费 ¥" + feeRecord.getAmount() + " 已到账。",
-                "fee:" + feeRecord.getId() + ":paid");
     }
 
     @Override

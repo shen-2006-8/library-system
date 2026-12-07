@@ -16,6 +16,7 @@ export const useUserStore = defineStore('user', () => {
       role: res.data.role,
       roles: res.data.roles || [],
       permissions: res.data.permissions || [],
+      department: res.data.department || '',
       avatar: res.data.username.substring(0, 1).toUpperCase()
     }
     localStorage.setItem('token', token.value)

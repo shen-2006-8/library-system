@@ -50,6 +50,7 @@ backend/.env.*
 !backend/.env.example
 
 ### 数据库备份 / 导出产物（结构脚本入库，数据备份不入库） ###
+backend/backup/
 backup_*.sql
 *.sql.bak
 *.dump

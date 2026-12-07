@@ -1,6 +1,9 @@
 package com.imeic.library.common.aspect;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.imeic.library.common.annotation.OperationLog;
+import com.imeic.library.entity.User;
+import com.imeic.library.mapper.UserMapper;
 import com.imeic.library.service.LogService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +29,7 @@ import java.util.Arrays;
 public class OperationLogAspect {
 
     private final LogService logService;
+    private final UserMapper userMapper;
 
     @Around("@annotation(opLog)")
     public Object around(ProceedingJoinPoint pjp, OperationLog opLog) throws Throwable {
@@ -33,6 +37,7 @@ public class OperationLogAspect {
         String uri = request == null ? null : request.getRequestURI();
         String ip = request == null ? null : clientIp(request);
         String username = currentUsername();
+        Long userId = currentUserId(username);
         String method = pjp.getSignature().getDeclaringType().getSimpleName() + "#"
                 + pjp.getSignature().getName();
         String params = truncate(Arrays.toString(pjp.getArgs()), 2000);
@@ -49,7 +54,7 @@ public class OperationLogAspect {
             throw t;
         } finally {
             try {
-                logService.recordOperation(null, username, opLog.action(), opLog.targetType(),
+                logService.recordOperation(userId, username, opLog.action(), opLog.targetType(),
                         null, method, uri, params, success, message, ip);
             } catch (Exception e) {
                 // 日志写入失败不影响主业务
@@ -64,6 +69,15 @@ public class OperationLogAspect {
             return null;
         }
         return auth.getName();
+    }
+
+    private Long currentUserId(String username) {
+        if (username == null || username.isBlank()) {
+            return null;
+        }
+        User user = userMapper.selectOne(
+                new LambdaQueryWrapper<User>().eq(User::getUsername, username));
+        return user == null ? null : user.getId();
     }
 
     private HttpServletRequest currentRequest() {

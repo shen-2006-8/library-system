@@ -101,6 +101,13 @@
             <optional>true</optional>
         </dependency>
 
+        <!-- Apache POI：报表 Excel 导出（.xlsx）；替代方案为前端 CSV/浏览器打印，不引 PDF 重依赖 -->
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <version>5.2.5</version>
+        </dependency>
+
         <!-- Test -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

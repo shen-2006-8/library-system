@@ -49,7 +49,7 @@ const scanning = ref(false)
 const configs = ref([])
 const boolMap = reactive({})
 
-const BOOL_KEYS = ['blacklist.auto.enabled', 'notification.sms.enabled']
+const BOOL_KEYS = ['blacklist.auto.enabled', 'backup.schedule.enabled']
 
 function isBool(row) {
   return BOOL_KEYS.includes(row.configKey) || row.configValue === 'true' || row.configValue === 'false'

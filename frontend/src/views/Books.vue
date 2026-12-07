@@ -24,6 +24,10 @@
         <el-button v-if="store.canManageBooks()" type="success" @click="openAdd">
           <el-icon><Plus /></el-icon> 新增图书
         </el-button>
+        <el-upload v-if="store.isAdmin()" ref="uploadRef" :auto-upload="false" :show-file-list="false"
+                   accept=".csv" :on-change="onFileChange" action="#">
+          <el-button type="warning"><el-icon><Upload /></el-icon> 批量导入CSV</el-button>
+        </el-upload>
       </div>
     </div>
 
@@ -116,6 +120,21 @@
         <el-button type="primary" :loading="saving" @click="save">确定</el-button>
       </template>
     </el-dialog>
+
+    <!-- CSV 导入结果弹窗 -->
+    <el-dialog v-model="importVisible" title="CSV 导入结果" width="560px">
+      <el-alert :type="importResult.failCount === 0 ? 'success' : 'warning'" :closable="false"
+                :title="`成功 ${importResult.success ?? 0} 条，失败 ${importResult.failCount ?? 0} 条`" />
+      <el-table v-if="importResult.failList && importResult.failList.length" :data="importResult.failList"
+                size="small" stripe style="margin-top: 12px">
+        <el-table-column prop="row" label="行号" width="70" />
+        <el-table-column prop="bookname" label="书名" min-width="120" show-overflow-tooltip />
+        <el-table-column prop="reason" label="原因" min-width="180" show-overflow-tooltip />
+      </el-table>
+      <template #footer>
+        <el-button type="primary" @click="importVisible = false">关闭</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -130,6 +149,9 @@ import { useUserStore } from '../store/user'
 const store = useUserStore()
 const loading = ref(false)
 const saving = ref(false)
+const importVisible = ref(false)
+const importing = ref(false)
+const importResult = ref({ success: 0, failCount: 0, failList: [] })
 const books = ref([])
 const total = ref(0)
 const current = ref(1)
@@ -139,7 +161,7 @@ const searchMode = ref('simple')
 const advKeyword = ref('')
 const advIsbn = ref('')
 const advCategory = ref('')
-const categories = ['计算机', '思政政治', '体育健康', '心理教育', '医学', '其他']
+const categories = ['计算机/IT', '思政政治', '体育健康', '心理教育', '医学', '创新创业', '劳动教育']
 const dialogVisible = ref(false)
 const editId = ref(null)
 const formRef = ref()
@@ -203,6 +225,26 @@ async function save() {
       saving.value = false
     }
   })
+}
+
+async function onFileChange(file) {
+  const raw = file.raw
+  if (!raw) return
+  if (!/\.csv$/i.test(raw.name)) {
+    ElMessage.error('仅支持 CSV 文件')
+    return
+  }
+  importing.value = true
+  try {
+    const formData = new FormData()
+    formData.append('file', raw)
+    const res = await bookApi.importCsv(formData)
+    importResult.value = res.data || { success: 0, failCount: 0, failList: [] }
+    importVisible.value = true
+    loadData()
+  } finally {
+    importing.value = false
+  }
 }
 
 async function doDelete(row) {

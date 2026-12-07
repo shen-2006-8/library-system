@@ -3,6 +3,7 @@ package com.imeic.library.controller;
 import com.imeic.library.common.Result;
 import com.imeic.library.dto.LoginRequest;
 import com.imeic.library.dto.LoginResponse;
+import com.imeic.library.dto.RegisterRequest;
 import com.imeic.library.entity.User;
 import com.imeic.library.service.AuthService;
 import jakarta.validation.Valid;
@@ -30,10 +31,8 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public Result<User> register(@RequestParam String username,
-                                 @RequestParam String password,
-                                 @RequestParam(required = false) String realName) {
-        return Result.ok(authService.register(username, password, realName));
+    public Result<User> register(@Valid @RequestBody RegisterRequest request) {
+        return Result.ok(authService.register(request));
     }
 
     @GetMapping("/me")
@@ -53,6 +52,7 @@ public class AuthController {
         info.put("permissions", user.getPermissions());
         info.put("phone", user.getPhone());
         info.put("email", user.getEmail());
+        info.put("department", user.getDepartment());
         info.put("avatar", user.getUsername().substring(0, 1).toUpperCase());
         return Result.ok(info);
     }

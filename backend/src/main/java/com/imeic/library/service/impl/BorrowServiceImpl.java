@@ -12,7 +12,6 @@ import com.imeic.library.mapper.ReservationMapper;
 import com.imeic.library.service.BorrowService;
 import com.imeic.library.service.ConfigKeys;
 import com.imeic.library.service.FeeService;
-import com.imeic.library.service.NotificationService;
 import com.imeic.library.service.ReservationService;
 import com.imeic.library.service.SystemConfigService;
 import lombok.RequiredArgsConstructor;
@@ -35,7 +34,6 @@ public class BorrowServiceImpl implements BorrowService {
     private final FeeService feeService;
     private final ReservationService reservationService;
     private final SystemConfigService systemConfigService;
-    private final NotificationService notificationService;
 
     private boolean isManager(User user) {
         return user != null && ("ADMIN".equals(user.getRole()) || "LIBRARIAN".equals(user.getRole()));
@@ -130,7 +128,7 @@ public class BorrowServiceImpl implements BorrowService {
         Book book = bookMapper.selectById(record.getBookId());
 
         // 事务内结算逾期费（生成/更新费用记录并回写快照）
-        BigDecimal fee = feeService.settleOnReturn(record, book);
+        feeService.settleOnReturn(record, book);
 
         boolean overdue = record.getDueDate() != null && LocalDate.now().isAfter(record.getDueDate());
         record.setStatus(overdue ? "OVERDUE_RETURNED" : "RETURNED");
@@ -151,13 +149,6 @@ public class BorrowServiceImpl implements BorrowService {
 
         // 通知排队中的下一位预约人
         reservationService.notifyNextInQueue(record.getBookId());
-
-        // 产生逾期费则下发欠费通知（幂等）
-        if (fee != null && fee.compareTo(BigDecimal.ZERO) > 0) {
-            notificationService.notify(record.getUserId(), "FEE_NOTICE", "逾期费通知",
-                    "《" + record.getBookName() + "》逾期费 ¥" + fee + "，请尽快缴费。",
-                    "fee:" + record.getId() + ":overdue");
-        }
     }
 
     @Override

@@ -67,12 +67,24 @@ const isCollapse = ref(false)
 
 const menuItems = computed(() => {
   const routes = router.options.routes.find(r => r.path === '/')?.children || []
-  return routes.filter(r => !r.meta?.roles || r.meta.roles.includes(store.userInfo?.role))
+  const roles = store.userInfo?.roles || []
+  return routes.filter(r => {
+    if (!r.meta?.roles) return true
+    if (r.meta.roles.includes(store.userInfo?.role)) return true
+    return roles.some(role => r.meta.roles.includes(role))
+  })
 })
 
 const currentTitle = computed(() => route.meta.title || '首页')
-const roleLabel = computed(() => ({ ADMIN: '系统管理员', LIBRARIAN: '图书管理员', READER: '读者' }[store.userInfo?.role] || '用户'))
-const roleTagType = computed(() => ({ ADMIN: 'danger', LIBRARIAN: 'warning', READER: 'success' }[store.userInfo?.role] || 'info'))
+const ROLE_LABELS = {
+  ADMIN: '系统管理员', LIBRARIAN: '图书管理员', FINANCE: '财务人员', READER: '读者'
+}
+const ROLE_TYPES = {
+  ADMIN: 'danger', LIBRARIAN: 'warning', FINANCE: 'success', READER: 'success'
+}
+const activeRole = computed(() => store.userInfo?.role || (store.userInfo?.roles || [])[0])
+const roleLabel = computed(() => ROLE_LABELS[activeRole.value] || '用户')
+const roleTagType = computed(() => ROLE_TYPES[activeRole.value] || 'info')
 
 function handleCommand(cmd) {
   if (cmd === 'profile') router.push('/profile')

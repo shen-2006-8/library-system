@@ -15,5 +15,11 @@ export default {
   },
   delete(id) {
     return request.delete(`/books/${id}`)
+  },
+  /** CSV 批量导入，传 FormData(file) */
+  importCsv(formData) {
+    return request.post('/admin/books/import', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    })
   }
 }

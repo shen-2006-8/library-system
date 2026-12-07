@@ -10,6 +10,9 @@ export default {
   updateRole(id, role) {
     return request.put(`/admin/users/${id}/role`, null, { params: { role } })
   },
+  updateProfile(id, data) {
+    return request.put(`/admin/users/${id}`, data)
+  },
   delete(id) {
     return request.delete(`/admin/users/${id}`)
   },

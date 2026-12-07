@@ -28,8 +28,4 @@ public final class ConfigKeys {
     public static final String BLACKLIST_UNPAID_DAYS = "blacklist.unpaid.days";
     /** 欠费超阈值是否自动拉黑：true/false */
     public static final String BLACKLIST_AUTO_ENABLED = "blacklist.auto.enabled";
-    /** 短信通知开关：true/false（短信仅适配层，默认关闭） */
-    public static final String SMS_ENABLED = "notification.sms.enabled";
-    /** 逾期后催还间隔（天） */
-    public static final String OVERDUE_REMIND_DAYS = "notification.overdue.remind.days";
 }

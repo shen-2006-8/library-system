@@ -54,6 +54,27 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    public void updateProfile(Long id, User profile) {
+        User user = userMapper.selectById(id);
+        if (user == null) {
+            throw new BusinessException(404, "用户不存在");
+        }
+        if (profile.getRealName() != null) {
+            user.setRealName(profile.getRealName());
+        }
+        if (profile.getPhone() != null) {
+            user.setPhone(profile.getPhone());
+        }
+        if (profile.getEmail() != null) {
+            user.setEmail(profile.getEmail());
+        }
+        if (profile.getDepartment() != null) {
+            user.setDepartment(profile.getDepartment());
+        }
+        userMapper.updateById(user);
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateRole(Long id, String role) {
         User user = userMapper.selectById(id);

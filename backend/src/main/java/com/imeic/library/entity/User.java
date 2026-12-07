@@ -39,6 +39,9 @@ public class User {
 
     private String email;
 
+    /** 所属部门 */
+    private String department;
+
     /** 状态：1 正常 / 0 禁用 */
     private Integer status;
 

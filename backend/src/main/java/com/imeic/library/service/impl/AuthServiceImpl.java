@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.imeic.library.common.BusinessException;
 import com.imeic.library.dto.LoginRequest;
 import com.imeic.library.dto.LoginResponse;
+import com.imeic.library.dto.RegisterRequest;
 import com.imeic.library.entity.SysUserRole;
 import com.imeic.library.entity.User;
 import com.imeic.library.mapper.SysUserRoleMapper;
@@ -63,7 +64,7 @@ public class AuthServiceImpl implements AuthService {
         logService.recordLogin(requestBody.getUsername(), true, "登录成功", ip, ua);
 
         return new LoginResponse(token, "Bearer", user.getId(), user.getUsername(),
-                user.getRealName(), user.getRole(), roles, permissions);
+                user.getRealName(), user.getRole(), roles, permissions, user.getDepartment());
     }
 
     @Override
@@ -76,7 +77,8 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public User register(String username, String password, String realName) {
+    public User register(RegisterRequest request) {
+        String username = request.getUsername();
         // 按活跃账号名校验唯一；软删用户的 username_active 为 NULL，不占用用户名，可同名重注册
         Long count = userMapper.selectCount(new LambdaQueryWrapper<User>().eq(User::getUsernameActive, username));
         if (count != null && count > 0) {
@@ -85,8 +87,11 @@ public class AuthServiceImpl implements AuthService {
         User user = new User();
         user.setUsername(username);
         user.setUsernameActive(username);
-        user.setPassword(passwordEncoder.encode(password));
-        user.setRealName(realName);
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setRealName(request.getRealName());
+        user.setDepartment(request.getDepartment());
+        user.setPhone(request.getPhone());
+        user.setEmail(request.getEmail());
         user.setRole("READER");
         user.setStatus(1);
         user.setDeleted(0);

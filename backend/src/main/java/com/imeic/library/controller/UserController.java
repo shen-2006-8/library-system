@@ -42,6 +42,13 @@ public class UserController {
         return Result.ok();
     }
 
+    @PutMapping("/{id}")
+    @OperationLog(action = "user:manage", targetType = "User")
+    public Result<Void> updateProfile(@PathVariable Long id, @RequestBody User profile) {
+        userService.updateProfile(id, profile);
+        return Result.ok();
+    }
+
     @DeleteMapping("/{id}")
     @OperationLog(action = "user:manage", targetType = "User")
     public Result<Void> delete(@PathVariable Long id) {

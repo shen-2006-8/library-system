@@ -8,7 +8,6 @@ import com.imeic.library.entity.User;
 import com.imeic.library.mapper.BookMapper;
 import com.imeic.library.mapper.ReservationMapper;
 import com.imeic.library.service.ConfigKeys;
-import com.imeic.library.service.NotificationService;
 import com.imeic.library.service.ReservationService;
 import com.imeic.library.service.SystemConfigService;
 import lombok.RequiredArgsConstructor;
@@ -28,7 +27,6 @@ public class ReservationServiceImpl implements ReservationService {
     private final ReservationMapper reservationMapper;
     private final BookMapper bookMapper;
     private final SystemConfigService systemConfigService;
-    private final NotificationService notificationService;
 
     private boolean isManager(User user) {
         return user != null && ("ADMIN".equals(user.getRole()) || "LIBRARIAN".equals(user.getRole()));
@@ -152,10 +150,6 @@ public class ReservationServiceImpl implements ReservationService {
         first.setHoldDeadline(deadline);
         first.setUpdateTime(LocalDateTime.now());
         reservationMapper.updateById(first);
-
-        notificationService.notify(first.getUserId(), "RESERVATION_NOTICE", "到书通知",
-                "《" + book.getBookname() + "》已到馆，请在 " + deadline + " 前到馆取走，逾期预约将自动释放。",
-                "resv:" + first.getId() + ":notify");
     }
 
     @Override
