@@ -9,5 +9,8 @@ export default {
   },
   cancel(id) {
     return request.post(`/reservations/cancel/${id}`)
+  },
+  pickup(id) {
+    return request.post(`/reservations/pickup/${id}`)
   }
 }

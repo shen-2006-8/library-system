@@ -46,4 +46,11 @@ public class ReservationController {
         reservationService.cancel(id, currentUser());
         return Result.ok();
     }
+
+    @PostMapping("/pickup/{id}")
+    @OperationLog(action = "borrow:manage", targetType = "Reservation")
+    public Result<Void> pickup(@PathVariable Long id) {
+        reservationService.confirmPickup(id, currentUser());
+        return Result.ok();
+    }
 }

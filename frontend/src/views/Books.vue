@@ -3,10 +3,23 @@
     <div class="page-header">
       <div class="page-title">图书管理</div>
       <div class="header-actions">
-        <el-input v-model="keyword" placeholder="搜索书名/作者/ISBN" clearable style="width: 240px"
+        <el-radio-group v-model="searchMode" size="small" @change="resetSearch">
+          <el-radio-button label="simple">简单检索</el-radio-button>
+          <el-radio-button label="advanced">高级检索</el-radio-button>
+        </el-radio-group>
+        <el-input v-if="searchMode === 'simple'" v-model="keyword" placeholder="搜索书名/作者/ISBN" clearable style="width: 240px"
                   @keyup.enter="loadData" @clear="loadData">
           <template #prefix><el-icon><Search /></el-icon></template>
         </el-input>
+        <template v-else>
+          <el-input v-model="advKeyword" placeholder="书名/作者关键词" clearable style="width: 180px"
+                    @keyup.enter="loadData" />
+          <el-input v-model="advIsbn" placeholder="ISBN" clearable style="width: 180px"
+                    @keyup.enter="loadData" />
+          <el-select v-model="advCategory" placeholder="分类" clearable style="width: 140px">
+            <el-option v-for="c in categories" :key="c" :label="c" :value="c" />
+          </el-select>
+        </template>
         <el-button type="primary" @click="loadData"><el-icon><Search /></el-icon> 搜索</el-button>
         <el-button v-if="store.canManageBooks()" type="success" @click="openAdd">
           <el-icon><Plus /></el-icon> 新增图书
@@ -122,6 +135,11 @@ const total = ref(0)
 const current = ref(1)
 const size = ref(10)
 const keyword = ref('')
+const searchMode = ref('simple')
+const advKeyword = ref('')
+const advIsbn = ref('')
+const advCategory = ref('')
+const categories = ['计算机', '思政政治', '体育健康', '心理教育', '医学', '其他']
 const dialogVisible = ref(false)
 const editId = ref(null)
 const formRef = ref()
@@ -132,10 +150,26 @@ const rules = {
   isbn: [{ required: true, message: '请输入ISBN', trigger: 'blur' }]
 }
 
+function resetSearch() {
+  keyword.value = ''
+  advKeyword.value = ''
+  advIsbn.value = ''
+  advCategory.value = ''
+  loadData()
+}
+
 async function loadData() {
   loading.value = true
   try {
-    const res = await bookApi.list({ current: current.value, size: size.value, keyword: keyword.value })
+    const params = { current: current.value, size: size.value }
+    if (searchMode.value === 'simple') {
+      params.keyword = keyword.value
+    } else {
+      params.keyword = advKeyword.value
+      params.isbn = advIsbn.value
+      params.category = advCategory.value
+    }
+    const res = await bookApi.list(params)
     books.value = res.data.records
     total.value = res.data.total
   } finally {

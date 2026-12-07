@@ -99,6 +99,25 @@ public class ReservationServiceImpl implements ReservationService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void confirmPickup(Long reservationId, User currentUser) {
+        Reservation reservation = reservationMapper.selectById(reservationId);
+        if (reservation == null) {
+            throw new BusinessException(404, "预约记录不存在");
+        }
+        if (!isManager(currentUser) && !reservation.getUserId().equals(currentUser.getId())) {
+            throw new BusinessException(403, "只能确认本人的预约");
+        }
+        if (!"NOTIFIED".equals(reservation.getStatus())) {
+            throw new BusinessException(400, "当前状态不可确认取走");
+        }
+        reservation.setStatus("DONE");
+        reservation.setActive(null);
+        reservation.setUpdateTime(LocalDateTime.now());
+        reservationMapper.updateById(reservation);
+    }
+
+    @Override
     public List<Reservation> listMine(User currentUser) {
         if (isManager(currentUser)) {
             return reservationMapper.selectAllWithInfo();
