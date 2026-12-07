@@ -5,7 +5,7 @@ import com.imeic.library.dto.PageResult;
 import com.imeic.library.entity.Book;
 
 public interface BookService {
-    PageResult<Book> pageList(Integer current, Integer size, String keyword);
+    PageResult<Book> pageList(Integer current, Integer size, String keyword, String isbn, String category);
     Book getById(Integer id);
     void add(Book book);
     void update(Book book);

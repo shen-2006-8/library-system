@@ -16,6 +16,9 @@ public interface ReservationService {
     /** 取消预约（本人或管理员） */
     void cancel(Long reservationId, User currentUser);
 
+    /** 取走确认：NOTIFIED → DONE（本人或管理员），结束有效预约 */
+    void confirmPickup(Long reservationId, User currentUser);
+
     /** 我的预约 */
     List<Reservation> listMine(User currentUser);
 

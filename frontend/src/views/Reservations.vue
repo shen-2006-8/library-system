@@ -22,11 +22,13 @@
         <el-table-column prop="holdDeadline" label="取书截止" width="110">
           <template #default="{ row }">{{ row.holdDeadline || '-' }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="120" fixed="right">
+        <el-table-column label="操作" width="180" fixed="right">
           <template #default="{ row }">
+            <el-button v-if="row.status === 'NOTIFIED'" link type="success" size="small"
+                       @click="doPickup(row)">确认取走</el-button>
             <el-button v-if="row.status === 'PENDING' || row.status === 'NOTIFIED'" link type="danger" size="small"
                        @click="doCancel(row)">取消预约</el-button>
-            <span v-else style="color:#c0c4cc">已结束</span>
+            <span v-if="row.status === 'CANCELLED' || row.status === 'EXPIRED' || row.status === 'DONE'" style="color:#c0c4cc">已结束</span>
           </template>
         </el-table-column>
       </el-table>
@@ -70,6 +72,17 @@ async function doCancel(row) {
     await ElMessageBox.confirm(`确认取消《${row.bookName}》的预约？`, '提示', { type: 'warning' })
     await reservationApi.cancel(row.id)
     ElMessage.success('已取消预约')
+    loadData()
+  } catch (e) {
+    // 用户取消或业务失败
+  }
+}
+
+async function doPickup(row) {
+  try {
+    await ElMessageBox.confirm(`确认已取走《${row.bookName}》？`, '取走确认', { type: 'success' })
+    await reservationApi.pickup(row.id)
+    ElMessage.success('已确认取走')
     loadData()
   } catch (e) {
     // 用户取消或业务失败

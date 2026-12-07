@@ -26,6 +26,8 @@ public final class ConfigKeys {
     public static final String OVERDUE_FEE_CAP_MULTIPLE = "overdue.fee.cap.multiple";
     /** 欠费多少天可触发拉黑（自动触发预留，本阶段以手动拉黑为主） */
     public static final String BLACKLIST_UNPAID_DAYS = "blacklist.unpaid.days";
+    /** 欠费超阈值是否自动拉黑：true/false */
+    public static final String BLACKLIST_AUTO_ENABLED = "blacklist.auto.enabled";
     /** 短信通知开关：true/false（短信仅适配层，默认关闭） */
     public static final String SMS_ENABLED = "notification.sms.enabled";
     /** 逾期后催还间隔（天） */

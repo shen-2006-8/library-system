@@ -24,6 +24,9 @@ public class Book {
 
     private String author;
 
+    /** 图书分类：计算机 / 思政政治 / 体育健康 / 心理教育 / 医学 / 其他 */
+    private String category;
+
     private Double price;
 
     private String publish;

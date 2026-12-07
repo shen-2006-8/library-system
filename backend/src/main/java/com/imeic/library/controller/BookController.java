@@ -23,8 +23,10 @@ public class BookController {
     public Result<PageResult<Book>> list(
             @RequestParam(defaultValue = "1") Integer current,
             @RequestParam(defaultValue = "10") Integer size,
-            @RequestParam(required = false) String keyword) {
-        return Result.ok(bookService.pageList(current, size, keyword));
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String isbn,
+            @RequestParam(required = false) String category) {
+        return Result.ok(bookService.pageList(current, size, keyword, isbn, category));
     }
 
     @GetMapping("/{id}")

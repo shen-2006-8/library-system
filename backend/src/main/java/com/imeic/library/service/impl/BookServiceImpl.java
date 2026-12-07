@@ -21,13 +21,19 @@ public class BookServiceImpl implements BookService {
     private final BookMapper bookMapper;
 
     @Override
-    public PageResult<Book> pageList(Integer current, Integer size, String keyword) {
+    public PageResult<Book> pageList(Integer current, Integer size, String keyword, String isbn, String category) {
         Page<Book> page = new Page<>(current == null ? 1 : current, size == null ? 10 : size);
         LambdaQueryWrapper<Book> wrapper = new LambdaQueryWrapper<>();
         if (StringUtils.hasText(keyword)) {
-            wrapper.like(Book::getBookname, keyword)
-                   .or().like(Book::getAuthor, keyword)
-                   .or().like(Book::getIsbn, keyword);
+            wrapper.and(w -> w.like(Book::getBookname, keyword)
+                    .or().like(Book::getAuthor, keyword)
+                    .or().like(Book::getIsbn, keyword));
+        }
+        if (StringUtils.hasText(isbn)) {
+            wrapper.like(Book::getIsbn, isbn);
+        }
+        if (StringUtils.hasText(category)) {
+            wrapper.eq(Book::getCategory, category);
         }
         wrapper.orderByDesc(Book::getId);
         IPage<Book> result = bookMapper.selectPage(page, wrapper);
