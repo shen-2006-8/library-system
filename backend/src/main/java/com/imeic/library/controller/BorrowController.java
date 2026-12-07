@@ -43,6 +43,13 @@ public class BorrowController {
         return Result.ok();
     }
 
+    @PostMapping("/renew/{recordId}")
+    @OperationLog(action = "borrow:manage", targetType = "BorrowRecord")
+    public Result<Void> renew(@PathVariable Long recordId) {
+        borrowService.renew(recordId, currentUser());
+        return Result.ok();
+    }
+
     @GetMapping
     public Result<List<BorrowRecord>> list() {
         return Result.ok(borrowService.listRecords(currentUser()));

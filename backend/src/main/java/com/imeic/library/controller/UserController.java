@@ -49,6 +49,20 @@ public class UserController {
         return Result.ok();
     }
 
+    @PutMapping("/{id}/block")
+    @OperationLog(action = "user:manage", targetType = "User")
+    public Result<Void> block(@PathVariable Long id, @RequestParam(required = false) String reason) {
+        userService.block(id, reason);
+        return Result.ok();
+    }
+
+    @PutMapping("/{id}/unblock")
+    @OperationLog(action = "user:manage", targetType = "User")
+    public Result<Void> unblock(@PathVariable Long id) {
+        userService.unblock(id);
+        return Result.ok();
+    }
+
     @GetMapping("/role-distribution")
     public Result<Map<String, Object>> roleDistribution() {
         return Result.ok(userService.roleDistribution());

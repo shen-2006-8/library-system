@@ -78,8 +78,15 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void delete(Long id) {
-        // @TableLogic 逻辑删除：更新 deleted=1，不物理删除
+        User user = userMapper.selectById(id);
+        if (user == null) {
+            return;
+        }
+        // 先置空活跃账号名，释放唯一索引占用，支持同名重新注册；再逻辑删除
+        user.setUsernameActive(null);
+        userMapper.updateById(user);
         userMapper.deleteById(id);
     }
 
@@ -95,5 +102,29 @@ public class UserServiceImpl implements UserService {
             result.put(String.valueOf(row.get("role")), row.get("count"));
         }
         return result;
+    }
+
+    @Override
+    public void block(Long id, String reason) {
+        User user = userMapper.selectById(id);
+        if (user == null) {
+            throw new BusinessException(404, "用户不存在");
+        }
+        user.setBlacklist(1);
+        user.setBlacklistReason(StringUtils.hasText(reason) ? reason : "违规限制借阅");
+        user.setBlacklistTime(LocalDateTime.now());
+        userMapper.updateById(user);
+    }
+
+    @Override
+    public void unblock(Long id) {
+        User user = userMapper.selectById(id);
+        if (user == null) {
+            throw new BusinessException(404, "用户不存在");
+        }
+        user.setBlacklist(0);
+        user.setBlacklistReason(null);
+        user.setBlacklistTime(null);
+        userMapper.updateById(user);
     }
 }

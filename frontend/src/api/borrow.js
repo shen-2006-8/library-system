@@ -10,6 +10,9 @@ export default {
   returnBook(recordId) {
     return request.post(`/borrows/return/${recordId}`)
   },
+  renew(recordId) {
+    return request.post(`/borrows/renew/${recordId}`)
+  },
   statistics() {
     return request.get('/borrows/statistics')
   }

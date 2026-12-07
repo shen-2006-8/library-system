@@ -16,6 +16,9 @@ const routes = [
       { path: 'dashboard', name: 'Dashboard', component: () => import('../views/Dashboard.vue'), meta: { title: '首页概览', icon: 'DataLine' } },
       { path: 'books', name: 'Books', component: () => import('../views/Books.vue'), meta: { title: '图书管理', icon: 'Reading' } },
       { path: 'borrows', name: 'Borrows', component: () => import('../views/Borrows.vue'), meta: { title: '借阅管理', icon: 'Tickets' } },
+      { path: 'reservations', name: 'Reservations', component: () => import('../views/Reservations.vue'), meta: { title: '预约管理', icon: 'Calendar' } },
+      { path: 'fees', name: 'Fees', component: () => import('../views/Fees.vue'), meta: { title: '费用明细', icon: 'Wallet' } },
+      { path: 'messages', name: 'Messages', component: () => import('../views/Messages.vue'), meta: { title: '站内信', icon: 'Bell' } },
       { path: 'users', name: 'Users', component: () => import('../views/Users.vue'), meta: { title: '用户管理', icon: 'User', roles: ['ADMIN'] } },
       { path: 'profile', name: 'Profile', component: () => import('../views/Profile.vue'), meta: { title: '个人中心', icon: 'Setting' } }
     ]
