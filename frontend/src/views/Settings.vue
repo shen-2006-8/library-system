@@ -9,7 +9,7 @@
       <div class="scan-row">
         <div>
           <div class="scan-title">逾期扫描任务</div>
-          <div class="scan-desc">定时任务每日 01:00 自动扫描逾期记录、释放过期预约并按规则自动拉黑；也可在此手动立即触发一次。</div>
+          <div class="scan-desc">定时任务每日 01:00 自动扫描逾期记录、结算逾期费并按规则自动拉黑；也可在此手动立即触发一次。</div>
         </div>
         <el-button type="primary" :loading="scanning" @click="doScan">立即执行一次扫描</el-button>
       </div>
@@ -49,7 +49,7 @@ const scanning = ref(false)
 const configs = ref([])
 const boolMap = reactive({})
 
-const BOOL_KEYS = ['blacklist.auto.enabled', 'backup.schedule.enabled']
+const BOOL_KEYS = ['blacklist.auto.enabled']
 
 function isBool(row) {
   return BOOL_KEYS.includes(row.configKey) || row.configValue === 'true' || row.configValue === 'false'

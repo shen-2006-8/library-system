@@ -4,6 +4,9 @@ export default {
   list(params) {
     return request.get('/admin/users', { params })
   },
+  create(data) {
+    return request.post('/admin/users', data)
+  },
   updateStatus(id, status) {
     return request.put(`/admin/users/${id}/status`, null, { params: { status } })
   },
@@ -12,6 +15,9 @@ export default {
   },
   updateProfile(id, data) {
     return request.put(`/admin/users/${id}`, data)
+  },
+  resetPassword(id) {
+    return request.put(`/admin/users/${id}/password`)
   },
   delete(id) {
     return request.delete(`/admin/users/${id}`)

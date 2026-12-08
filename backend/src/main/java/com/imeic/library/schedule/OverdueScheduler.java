@@ -11,7 +11,6 @@ import com.imeic.library.mapper.FeeRecordMapper;
 import com.imeic.library.mapper.UserMapper;
 import com.imeic.library.service.ConfigKeys;
 import com.imeic.library.service.FeeService;
-import com.imeic.library.service.ReservationService;
 import com.imeic.library.service.SystemConfigService;
 import com.imeic.library.service.UserService;
 import lombok.RequiredArgsConstructor;
@@ -30,7 +29,7 @@ import java.util.Map;
  * 逾期闭环定时任务：
  * 1. 扫描已借出且超期未还的记录，标记 OVERDUE，结算逾期费并下发首次逾期提醒（幂等）；
  * 2. 对逾期记录按配置间隔催还（按天幂等，不重复下发）；
- * 3. 释放超时未取的预约。
+ * 3. 欠费超阈值按规则自动拉黑。
  */
 @Slf4j
 @Component
@@ -40,7 +39,6 @@ public class OverdueScheduler {
     private final BorrowRecordMapper borrowRecordMapper;
     private final BookMapper bookMapper;
     private final FeeService feeService;
-    private final ReservationService reservationService;
     private final SystemConfigService systemConfigService;
     private final FeeRecordMapper feeRecordMapper;
     private final UserMapper userMapper;
@@ -63,14 +61,11 @@ public class OverdueScheduler {
             feeService.settleOverdueFee(record, book);
         }
 
-        // 2. 释放超时未取的预约
-        int released = reservationService.releaseExpired();
-
-        // 3. 欠费超阈值自动拉黑（受开关控制）
+        // 2. 欠费超阈值自动拉黑（受开关控制）
         int blocked = autoBlockOverdueUsers();
 
-        log.info("[OverdueScheduler] 扫描完成：新逾期 {} 条，释放过期预约 {} 条，自动拉黑 {} 人",
-                borrowed.size(), released, blocked);
+        log.info("[OverdueScheduler] 扫描完成：新逾期 {} 条，自动拉黑 {} 人",
+                borrowed.size(), blocked);
     }
 
     /**

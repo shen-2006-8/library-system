@@ -7,6 +7,7 @@ import com.imeic.library.entity.User;
 import com.imeic.library.service.AuthService;
 import com.imeic.library.service.FeeService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
@@ -15,7 +16,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 费用接口：读者查看本人欠费明细；馆员/管理员查看全部并登记缴费。
+ * 费用接口：读者查看本人欠费明细；财务查看全部流水并登记缴费。
+ * 职责分离：图书管理员、系统管理员均不接触财务缴费。
  */
 @RestController
 @RequiredArgsConstructor
@@ -41,15 +43,17 @@ public class FeeController {
         return Result.ok(data);
     }
 
-    /** 全部费用明细（馆员/管理员） */
+    /** 全部费用明细（仅财务只读） */
     @GetMapping("/librarian/fees")
+    @PreAuthorize("hasRole('FINANCE')")
     public Result<List<FeeRecord>> listAll() {
         return Result.ok(feeService.listAll());
     }
 
-    /** 登记缴费（馆员/管理员） */
+    /** 登记缴费（仅财务办理，UNPAID→PAID） */
     @PostMapping("/librarian/fees/{id}/pay")
-    @OperationLog(action = "borrow:manage", targetType = "FeeRecord")
+    @OperationLog(action = "fee:pay", targetType = "FeeRecord")
+    @PreAuthorize("hasRole('FINANCE')")
     public Result<Void> pay(@PathVariable Long id) {
         feeService.pay(id, currentUser());
         return Result.ok();

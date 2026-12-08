@@ -45,6 +45,8 @@ CREATE TABLE IF NOT EXISTS `borrow_record` (
 -- ----------------------------
 ALTER TABLE `bookinfo` ADD COLUMN `stock` INT NOT NULL DEFAULT 10 COMMENT '库存数量' AFTER `pic`;
 ALTER TABLE `bookinfo` ADD COLUMN `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP;
+-- 价格字段使用精确十进制类型，避免 Double 浮点精度丢失（可重复执行）
+ALTER TABLE `bookinfo` MODIFY COLUMN `price` DECIMAL(10,2) NOT NULL;
 
 -- ----------------------------
 -- 4. 测试账号说明

@@ -16,10 +16,6 @@ public final class ConfigKeys {
     public static final String LIMIT_STAFF = "borrow.limit.staff";
     /** 续借次数上限 */
     public static final String RENEW_TIMES = "renew.times";
-    /** 个人同时有效预约上限 */
-    public static final String RESERVATION_LIMIT = "reservation.limit";
-    /** 到书后保留天数 */
-    public static final String RESERVATION_HOLD_DAYS = "reservation.hold.days";
     /** 逾期费：每日每册费率（元） */
     public static final String OVERDUE_FEE_PER_DAY = "overdue.fee.per.day";
     /** 逾期费封顶倍数（×图书定价） */

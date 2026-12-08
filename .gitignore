@@ -58,3 +58,6 @@ backup_*.sql
 ### 日志 ###
 logs/
 *.log
+
+### 本地复测临时令牌（禁止入库） ###
+.test_tokens.json

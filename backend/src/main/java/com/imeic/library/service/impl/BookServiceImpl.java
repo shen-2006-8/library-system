@@ -15,6 +15,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -33,7 +35,7 @@ public class BookServiceImpl implements BookService {
     private final BookMapper bookMapper;
 
     @Override
-    public PageResult<Book> pageList(Integer current, Integer size, String keyword, String isbn, String category) {
+    public PageResult<Book> pageList(Integer current, Integer size, String keyword, String isbn, String category, String role) {
         Page<Book> page = new Page<>(current == null ? 1 : current, size == null ? 10 : size);
         LambdaQueryWrapper<Book> wrapper = new LambdaQueryWrapper<>();
         if (StringUtils.hasText(keyword)) {
@@ -46,6 +48,10 @@ public class BookServiceImpl implements BookService {
         }
         if (StringUtils.hasText(category)) {
             wrapper.eq(Book::getCategory, category);
+        }
+        // 读者库存隔离：只能查看可借阅（库存大于 0）的图书
+        if ("READER".equals(role)) {
+            wrapper.gt(Book::getStock, 0);
         }
         wrapper.orderByDesc(Book::getId);
         IPage<Book> result = bookMapper.selectPage(page, wrapper);
@@ -62,19 +68,53 @@ public class BookServiceImpl implements BookService {
     }
 
     @Override
-    public void add(Book book) {
+    public void addBasic(Book book) {
         book.setId(null);
         if (book.getStock() == null) {
             book.setStock(0);
         }
+        // 基础信息建档阶段不写价格：价格占位 0，等待财务核价后正式入库
+        book.setPrice(BigDecimal.ZERO);
+        if (!StringUtils.hasText(book.getPic())) {
+            book.setPic("");
+        }
+        if (!StringUtils.hasText(book.getPublish())) {
+            book.setPublish("");
+        }
+        if (book.getDate() == null) {
+            book.setDate(LocalDate.now());
+        }
+        book.setStatus("PENDING_PRICE");
         book.setCreateTime(LocalDateTime.now());
         bookMapper.insert(book);
     }
 
     @Override
-    public void update(Book book) {
+    public void updateBasic(Book book) {
         if (book.getId() == null || bookMapper.selectById(book.getId()) == null) {
             throw new BusinessException(404, "图书不存在");
+        }
+        // 字段级隔离（防 Mass Assignment）：基础信息接口只允许改书目信息，
+        // 强制剥离价格、库存、状态等敏感字段，请求体夹带也不落库。
+        book.setPrice(null);
+        book.setStock(null);
+        book.setStatus(null);
+        bookMapper.updateById(book);
+    }
+
+    @Override
+    public void updatePrice(Integer id, BigDecimal price) {
+        Book book = bookMapper.selectById(id);
+        if (book == null) {
+            throw new BusinessException(404, "图书不存在");
+        }
+        if (price == null || price.compareTo(BigDecimal.ZERO) < 0) {
+            throw new BusinessException(400, "价格不合法");
+        }
+        book.setPrice(price.setScale(2, RoundingMode.HALF_UP));
+        // 待定价图书录入价格后确认入库
+        if ("PENDING_PRICE".equals(book.getStatus())) {
+            book.setStatus("AVAILABLE");
         }
         bookMapper.updateById(book);
     }
@@ -141,7 +181,7 @@ public class BookServiceImpl implements BookService {
                 }
                 isbn = resolveUniqueIsbn(isbn, usedIsbn);
 
-                double price = parseDouble(priceText);
+                BigDecimal price = parsePrice(priceText);
                 int stock = parseInt(stockText);
 
                 Book book = new Book();
@@ -154,7 +194,8 @@ public class BookServiceImpl implements BookService {
                 book.setStock(stock);
                 book.setPic("");
                 book.setDate(LocalDate.now());
-                book.setStatus("AVAILABLE");
+                // 批量建档同样进入待定价，价格由财务核价后入库
+                book.setStatus("PENDING_PRICE");
                 book.setCreateTime(LocalDateTime.now());
                 bookMapper.insert(book);
                 usedIsbn.add(isbn);
@@ -235,11 +276,13 @@ public class BookServiceImpl implements BookService {
         return sb.toString();
     }
 
-    private double parseDouble(String text) {
+    private BigDecimal parsePrice(String text) {
         try {
-            return StringUtils.hasText(text) ? Double.parseDouble(text) : 0d;
+            return StringUtils.hasText(text)
+                    ? new BigDecimal(text.trim()).setScale(2, RoundingMode.HALF_UP)
+                    : BigDecimal.ZERO;
         } catch (NumberFormatException e) {
-            return 0d;
+            return BigDecimal.ZERO;
         }
     }
 

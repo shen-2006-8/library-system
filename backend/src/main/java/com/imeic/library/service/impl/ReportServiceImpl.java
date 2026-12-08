@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -171,8 +172,11 @@ public class ReportServiceImpl implements ReportService {
         if (v == null) {
             return "0.00";
         }
+        if (v instanceof BigDecimal) {
+            return ((BigDecimal) v).setScale(2, RoundingMode.HALF_UP).toPlainString();
+        }
         if (v instanceof Number) {
-            return BigDecimal.valueOf(((Number) v).doubleValue()).setScale(2, BigDecimal.ROUND_HALF_UP).toPlainString();
+            return BigDecimal.valueOf(((Number) v).doubleValue()).setScale(2, RoundingMode.HALF_UP).toPlainString();
         }
         return String.valueOf(v);
     }

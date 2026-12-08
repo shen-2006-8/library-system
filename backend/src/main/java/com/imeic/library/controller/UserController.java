@@ -6,16 +6,18 @@ import com.imeic.library.dto.PageResult;
 import com.imeic.library.entity.User;
 import com.imeic.library.service.UserService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 
 /**
- * 用户管理接口：仅系统管理员可访问（/admin/** 由 SecurityConfig 保护）
+ * 用户管理接口：仅系统管理员可访问（方法级 @PreAuthorize 兜底，/admin/** 由 SecurityConfig 保护）
  */
 @RestController
 @RequestMapping("/admin/users")
 @RequiredArgsConstructor
+@PreAuthorize("hasRole('ADMIN')")
 public class UserController {
 
     private final UserService userService;
@@ -24,8 +26,15 @@ public class UserController {
     public Result<PageResult<User>> list(
             @RequestParam(defaultValue = "1") Integer current,
             @RequestParam(defaultValue = "10") Integer size,
-            @RequestParam(required = false) String keyword) {
-        return Result.ok(userService.pageList(current, size, keyword));
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String role) {
+        return Result.ok(userService.pageList(current, size, keyword, role));
+    }
+
+    @PostMapping
+    @OperationLog(action = "user:manage", targetType = "User")
+    public Result<User> create(@RequestBody User user) {
+        return Result.ok(userService.create(user));
     }
 
     @PutMapping("/{id}/status")
@@ -46,6 +55,13 @@ public class UserController {
     @OperationLog(action = "user:manage", targetType = "User")
     public Result<Void> updateProfile(@PathVariable Long id, @RequestBody User profile) {
         userService.updateProfile(id, profile);
+        return Result.ok();
+    }
+
+    @PutMapping("/{id}/password")
+    @OperationLog(action = "user:manage", targetType = "User")
+    public Result<Void> resetPassword(@PathVariable Long id) {
+        userService.resetPassword(id);
         return Result.ok();
     }
 

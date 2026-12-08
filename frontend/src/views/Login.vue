@@ -27,6 +27,7 @@
         <div class="tips-grid">
           <div @click="fill('admin')"><el-icon><UserFilled /></el-icon> 系统管理员</div>
           <div @click="fill('librarian')"><el-icon><Avatar /></el-icon> 图书管理员</div>
+          <div @click="fill('finance')"><el-icon><Wallet /></el-icon> 财务管理员</div>
           <div @click="fill('reader')"><el-icon><User /></el-icon> 普通读者</div>
         </div>
       </div>

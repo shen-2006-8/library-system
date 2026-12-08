@@ -34,9 +34,10 @@ jwt:
   secret: ${JWT_SECRET:}
   expiration: 86400000  # 24 小时（毫秒）
 
-# 应用配置（开关可由环境变量 APP_INIT_DEMO_ACCOUNTS 覆盖）
+# 应用配置（开关可由环境变量覆盖）
 app:
-  init-demo-accounts: ${APP_INIT_DEMO_ACCOUNTS:true}  # 启动时自动创建/校验三种角色的演示账号（密码 123456）
+  init-demo-accounts: ${APP_INIT_DEMO_ACCOUNTS:true}  # 启动时自动创建/校验演示账号（密码 123456）
+  init-seed-books: ${APP_INIT_SEED_BOOKS:true}       # 启动时幂等灌入种子图书（按 ISBN/书名+作者去重）
 
 # 日志
 logging:

@@ -1,6 +1,7 @@
 package com.imeic.library.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
@@ -39,4 +40,12 @@ public class FeeRecord {
     private String remark;
 
     private LocalDateTime createTime;
+
+    /** 非持久化：缴费人账号（联表回填，供全馆费用列表按用户名筛选） */
+    @TableField(exist = false)
+    private String username;
+
+    /** 非持久化：缴费人姓名（联表回填） */
+    @TableField(exist = false)
+    private String realName;
 }

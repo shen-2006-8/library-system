@@ -2,7 +2,7 @@
   <div class="page-container" v-loading="loading">
     <div class="page-header">
       <div class="page-title">统计报表</div>
-      <div class="filter-row">
+      <div class="filter-row" v-if="canLib">
         <el-date-picker v-model="dateRange" type="daterange" range-separator="至"
                         start-placeholder="开始" end-placeholder="结束" value-format="YYYY-MM-DD" />
         <el-select v-model="groupBy" style="width: 110px">
@@ -15,8 +15,8 @@
       </div>
     </div>
 
-    <!-- 概览卡片 -->
-    <el-row :gutter="20" class="stat-row">
+    <!-- 概览卡片（管理员/馆员可见） -->
+    <el-row :gutter="20" class="stat-row" v-if="canLib">
       <el-col :xs="12" :md="6" v-for="card in cards" :key="card.label">
         <el-card shadow="hover">
           <div class="stat-number">{{ card.value }}</div>
@@ -25,7 +25,7 @@
       </el-col>
     </el-row>
 
-    <el-row :gutter="20">
+    <el-row :gutter="20" v-if="canLib">
       <el-col :xs="24" :md="16">
         <el-card shadow="never">
           <div class="chart-title">借阅量趋势</div>
@@ -44,7 +44,7 @@
       </el-col>
     </el-row>
 
-    <el-row :gutter="20" class="chart-row">
+    <el-row :gutter="20" class="chart-row" v-if="canLib">
       <el-col :xs="24" :md="12">
         <el-card shadow="never">
           <div class="chart-title">分类资源利用率</div>
@@ -69,7 +69,7 @@
       </el-col>
     </el-row>
 
-    <el-card shadow="never" class="chart-row">
+    <el-card shadow="never" class="chart-row" v-if="canLib">
       <div class="chart-title">到馆人次（近似口径：成功登录 / 借阅行为，跨渠道不去重）</div>
       <el-table :data="visits" size="small" stripe>
         <el-table-column prop="period" label="日期" width="120" />
@@ -133,7 +133,8 @@ const visits = computed(() => overall.value.visits || [])
 const finance = ref(null)
 const unpaid = ref([])
 const consistency = ref(null)
-const canFinance = computed(() => store.hasRole('ADMIN') || store.hasRole('FINANCE'))
+const canFinance = computed(() => store.canFinanceReport())
+const canLib = computed(() => store.canLibraryReport())
 const canAdmin = computed(() => store.hasRole('ADMIN'))
 
 function params() {
@@ -148,10 +149,12 @@ function params() {
 async function load() {
   loading.value = true
   try {
-    const res = await reportApi.overview(params())
-    overall.value = res.data
-    await nextTick()
-    renderTrend()
+    if (canLib.value) {
+      const res = await reportApi.overview(params())
+      overall.value = res.data
+      await nextTick()
+      renderTrend()
+    }
     if (canFinance.value) {
       const [fo, fu] = await Promise.all([reportApi.financeOverview(), reportApi.unpaidDetails()])
       finance.value = fo.data

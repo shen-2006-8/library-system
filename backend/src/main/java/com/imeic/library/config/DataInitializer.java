@@ -18,10 +18,12 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 
 /**
  * 演示数据初始化器：
@@ -43,6 +45,69 @@ public class DataInitializer implements CommandLineRunner {
     @Value("${app.init-demo-accounts:true}")
     private boolean initDemoAccounts;
 
+    @Value("${app.init-seed-books:true}")
+    private boolean initSeedBooks;
+
+    /** 种子图书清单：书名, 作者, 出版社, 分类, ISBN, 定价, 库存；ISBN 留空由系统随机生成。 */
+    private static final List<String[]> SEED_BOOKS = List.of(
+            // 文学小说
+            new String[]{"仲夏夜之梦", "莎士比亚", "人民文学出版社", "文学小说", "", "25.00", "5"},
+            new String[]{"威尼斯商人", "莎士比亚", "人民文学出版社", "文学小说", "", "25.00", "5"},
+            new String[]{"皆大欢喜", "莎士比亚", "人民文学出版社", "文学小说", "", "25.00", "5"},
+            new String[]{"第十二夜", "莎士比亚", "人民文学出版社", "文学小说", "", "25.00", "5"},
+            new String[]{"哈姆雷特", "莎士比亚", "人民文学出版社", "文学小说", "", "28.00", "5"},
+            new String[]{"奥赛罗", "莎士比亚", "人民文学出版社", "文学小说", "", "28.00", "5"},
+            new String[]{"李尔王", "莎士比亚", "人民文学出版社", "文学小说", "", "28.00", "5"},
+            new String[]{"麦克白", "莎士比亚", "人民文学出版社", "文学小说", "", "28.00", "5"},
+            new String[]{"狼图腾", "姜戎", "长江文艺出版社", "文学小说", "9787535476890", "39.80", "5"},
+            new String[]{"白牙", "【美】杰克·伦敦", "海燕出版社", "文学小说", "9787535025609", "12.00", "5"},
+            new String[]{"活着", "余华", "作家出版社", "文学小说", "9787506365437", "20.00", "5"},
+            new String[]{"平凡的世界（全三册）", "路遥", "北京十月文艺出版社", "文学小说", "9787530216781", "108.00", "5"},
+            new String[]{"围城", "钱钟书", "人民文学出版社", "文学小说", "9787020127894", "36.00", "5"},
+            new String[]{"悲惨世界（全三册）", "【法】维克多·雨果", "商务印书馆", "文学小说", "9787100185769", "138.00", "5"},
+            new String[]{"白鹿原", "陈忠实", "人民文学出版社", "文学小说", "9787020045709", "30.00", "5"},
+            new String[]{"百年孤独", "【哥伦比亚】加西亚·马尔克斯", "南海出版公司", "文学小说", "9787544291170", "55.00", "5"},
+            new String[]{"1984", "【英】乔治·奥威尔", "北京十月文艺出版社", "文学小说", "9787530210291", "28.00", "5"},
+            new String[]{"依偎", "丁捷", "江苏文艺出版社", "文学小说", "9787539967653", "28.00", "5"},
+            // 医药卫生
+            new String[]{"本草纲目（金陵版排印本·全3册）", "【明】李时珍", "人民卫生出版社", "医药卫生", "9787117265713", "298.00", "5"},
+            // 红色经典
+            new String[]{"红岩", "罗广斌 杨益言", "中国青年出版社", "红色经典", "9787500601593", "39.00", "5"},
+            new String[]{"青春之歌", "杨沫", "人民文学出版社", "红色经典", "", "36.00", "5"},
+            new String[]{"林海雪原", "曲波", "人民文学出版社", "红色经典", "", "35.00", "5"},
+            new String[]{"红旗谱", "梁斌", "人民文学出版社", "红色经典", "", "32.00", "5"},
+            new String[]{"保卫延安", "杜鹏程", "人民文学出版社", "红色经典", "", "30.00", "5"},
+            new String[]{"红日", "吴强", "人民文学出版社", "红色经典", "", "34.00", "5"},
+            new String[]{"创业史", "柳青", "中国青年出版社", "红色经典", "", "30.00", "5"},
+            new String[]{"钢铁是怎样炼成的", "【苏】奥斯特洛夫斯基", "人民文学出版社", "红色经典", "", "38.00", "5"},
+            new String[]{"追问", "丁捷", "中共中央党校出版社", "红色经典", "9787503560620", "42.00", "5"},
+            new String[]{"初心", "丁捷", "中共中央党校出版社", "红色经典", "9787503563331", "48.00", "5"},
+            // 经史子集
+            new String[]{"史记（修订平装本·全十册）", "【汉】司马迁", "中华书局", "经史子集", "9787101103144", "380.00", "5"},
+            new String[]{"论语", "孔子及弟子", "中华书局", "经史子集", "", "22.00", "5"},
+            new String[]{"道德经", "【春秋】老子", "中华书局", "经史子集", "", "18.00", "5"},
+            new String[]{"红楼梦", "曹雪芹", "人民文学出版社", "经史子集", "", "59.70", "5"},
+            new String[]{"三国演义", "罗贯中", "人民文学出版社", "经史子集", "", "59.70", "5"},
+            new String[]{"水浒传", "施耐庵", "人民文学出版社", "经史子集", "", "59.70", "5"},
+            new String[]{"西游记", "吴承恩", "人民文学出版社", "经史子集", "", "59.70", "5"},
+            new String[]{"唐诗三百首", "【清】蘅塘退士", "中华书局", "经史子集", "", "20.00", "5"},
+            new String[]{"古文观止", "【清】吴楚材 吴调侯", "中华书局", "经史子集", "", "45.00", "5"},
+            // 计算机/IT
+            new String[]{"深入理解计算机系统", "【美】Randal E. Bryant", "机械工业出版社", "计算机/IT", "", "139.00", "5"},
+            new String[]{"Java 核心技术 卷一", "【美】Cay S. Horstmann", "机械工业出版社", "计算机/IT", "", "119.00", "5"},
+            // 历史地理
+            new String[]{"明朝那些事儿（全七册）", "当年明月", "北京联合出版公司", "历史地理", "", "168.00", "5"},
+            new String[]{"全球通史", "【美】斯塔夫里阿诺斯", "北京大学出版社", "历史地理", "", "108.00", "5"},
+            // 自然科学
+            new String[]{"时间简史", "【英】史蒂芬·霍金", "湖南科学技术出版社", "自然科学", "", "45.00", "5"},
+            new String[]{"物种起源", "【英】达尔文", "商务印书馆", "自然科学", "", "38.00", "5"},
+            // 经济管理
+            new String[]{"经济学原理", "【美】曼昆", "北京大学出版社", "经济管理", "", "128.00", "5"},
+            new String[]{"管理学", "【美】斯蒂芬·罗宾斯", "中国人民大学出版社", "经济管理", "", "69.00", "5"}
+    );
+
+    private final Random isbnRandom = new Random();
+
     /** username, realName, role, phone, email, department */
     private static final List<String[]> DEMO_ACCOUNTS = List.of(
             new String[]{"admin", "系统管理员", "ADMIN", "13800000001", "admin@library.com", "信息部"},
@@ -55,6 +120,9 @@ public class DataInitializer implements CommandLineRunner {
     public void run(String... args) {
         if (initDemoAccounts) {
             initAccounts();
+        }
+        if (initSeedBooks) {
+            seedBooks();
         }
         seedDemoBorrowRecords();
     }
@@ -113,6 +181,77 @@ public class DataInitializer implements CommandLineRunner {
         userRole.setRoleCode(roleCode);
         userRole.setCreateTime(LocalDateTime.now());
         sysUserRoleMapper.insert(userRole);
+    }
+
+    /** 幂等灌入种子图书：ISBN 非空按 ISBN 查重，否则按书名+作者查重；已存在则跳过。 */
+    private void seedBooks() {
+        int added = 0;
+        for (String[] row : SEED_BOOKS) {
+            String bookname = row[0];
+            String author = row[1];
+            String publish = row[2];
+            String category = row[3];
+            String isbn = row[4];
+            BigDecimal price = parsePrice(row[5]);
+            int stock = parseInt(row[6]);
+
+            boolean exists;
+            if (StringUtils.hasText(isbn)) {
+                Long cnt = bookMapper.selectCount(new LambdaQueryWrapper<Book>().eq(Book::getIsbn, isbn));
+                exists = cnt != null && cnt > 0;
+            } else {
+                Long cnt = bookMapper.selectCount(new LambdaQueryWrapper<Book>()
+                        .eq(Book::getBookname, bookname).eq(Book::getAuthor, author));
+                exists = cnt != null && cnt > 0;
+            }
+            if (exists) {
+                continue;
+            }
+
+            Book book = new Book();
+            book.setBookname(bookname);
+            book.setAuthor(author);
+            book.setPublish(publish);
+            book.setCategory(category);
+            book.setIsbn(StringUtils.hasText(isbn) ? isbn : randomIsbn());
+            book.setPrice(price);
+            book.setStock(stock);
+            book.setPic("");
+            book.setDate(LocalDate.now());
+            book.setStatus("AVAILABLE");
+            book.setCreateTime(LocalDateTime.now());
+            bookMapper.insert(book);
+            added++;
+        }
+        if (added > 0) {
+            log.info("已初始化种子图书 {} 册", added);
+        }
+    }
+
+    private String randomIsbn() {
+        StringBuilder sb = new StringBuilder("978");
+        for (int i = 0; i < 10; i++) {
+            sb.append(isbnRandom.nextInt(10));
+        }
+        return sb.toString();
+    }
+
+    private BigDecimal parsePrice(String text) {
+        try {
+            return StringUtils.hasText(text)
+                    ? new BigDecimal(text.trim()).setScale(2, RoundingMode.HALF_UP)
+                    : BigDecimal.ZERO;
+        } catch (NumberFormatException e) {
+            return BigDecimal.ZERO;
+        }
+    }
+
+    private int parseInt(String text) {
+        try {
+            return StringUtils.hasText(text) ? Integer.parseInt(text) : 0;
+        } catch (NumberFormatException e) {
+            return 0;
+        }
     }
 
     /** 首次启动（借阅记录为空）时灌入演示历史借阅；已有数据则不重复灌入。 */

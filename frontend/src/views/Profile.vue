@@ -50,25 +50,6 @@
           </el-table>
         </el-card>
 
-        <el-card shadow="hover" style="margin-bottom: 20px">
-          <template #header><div class="card-header">我的预约</div></template>
-          <el-table :data="reservations" v-loading="resvLoading" stripe size="small">
-            <el-table-column prop="bookName" label="书名" min-width="150" />
-            <el-table-column prop="queueNo" label="排队号" width="90" />
-            <el-table-column label="状态" width="120">
-              <template #default="{ row }">
-                <el-tag :type="resvStatusType(row.status)" size="small">{{ resvStatusText(row.status) }}</el-tag>
-              </template>
-            </el-table-column>
-            <el-table-column prop="notifyTime" label="通知时间" width="160">
-              <template #default="{ row }">{{ row.notifyTime || '-' }}</template>
-            </el-table-column>
-            <el-table-column prop="holdDeadline" label="取书截止" width="110">
-              <template #default="{ row }">{{ row.holdDeadline || '-' }}</template>
-            </el-table-column>
-          </el-table>
-        </el-card>
-
         <el-card shadow="hover">
           <template #header>
             <div class="card-header">欠费明细
@@ -103,17 +84,14 @@ import { ref, computed, onMounted } from 'vue'
 import { useUserStore } from '../store/user'
 import authApi from '../api/auth'
 import borrowApi from '../api/borrow'
-import reservationApi from '../api/reservation'
 import feeApi from '../api/fee'
 
 const store = useUserStore()
 const info = ref(store.userInfo || {})
 
 const borrows = ref([])
-const reservations = ref([])
 const fees = ref([])
 const borrowLoading = ref(false)
-const resvLoading = ref(false)
 const feeLoading = ref(false)
 const unpaidTotal = ref('0.00')
 const hasUnpaid = ref(false)
@@ -129,16 +107,6 @@ const borrowStatusMap = {
 }
 const borrowStatusText = s => borrowStatusMap[s]?.text || s
 const borrowStatusType = s => borrowStatusMap[s]?.type || 'info'
-
-const resvStatusMap = {
-  PENDING: { text: '等待排队', type: 'warning' },
-  NOTIFIED: { text: '已通知到书', type: 'success' },
-  CANCELLED: { text: '已取消', type: 'info' },
-  EXPIRED: { text: '已过期释放', type: 'danger' },
-  DONE: { text: '已取走', type: 'success' }
-}
-const resvStatusText = s => resvStatusMap[s]?.text || s
-const resvStatusType = s => resvStatusMap[s]?.type || 'info'
 
 async function loadProfile() {
   try {
@@ -157,16 +125,6 @@ async function loadBorrows() {
   }
 }
 
-async function loadReservations() {
-  resvLoading.value = true
-  try {
-    const res = await reservationApi.list()
-    reservations.value = res.data || []
-  } finally {
-    resvLoading.value = false
-  }
-}
-
 async function loadFees() {
   feeLoading.value = true
   try {
@@ -182,7 +140,6 @@ async function loadFees() {
 onMounted(() => {
   loadProfile()
   loadBorrows()
-  loadReservations()
   loadFees()
 })
 </script>

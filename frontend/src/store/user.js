@@ -48,7 +48,37 @@ export const useUserStore = defineStore('user', () => {
   }
 
   function canManageBooks() {
-    return ['ADMIN', 'LIBRARIAN'].includes(userInfo.value?.role)
+    return userInfo.value?.role === 'LIBRARIAN'
+  }
+
+  /** 可修改图书基础信息（书名/作者/分类/库存等），仅图书管理员 */
+  function canEditBookBasic() {
+    return userInfo.value?.role === 'LIBRARIAN'
+  }
+
+  /** 可修改图书价格/财务信息，仅财务 */
+  function canEditBookPrice() {
+    return userInfo.value?.role === 'FINANCE'
+  }
+
+  /** 可查看全部费用明细（仅财务只读） */
+  function canViewAllFees() {
+    return userInfo.value?.role === 'FINANCE'
+  }
+
+  /** 可登记缴费（仅财务） */
+  function canPayFee() {
+    return userInfo.value?.role === 'FINANCE'
+  }
+
+  /** 可查看借阅趋势/热门/采购建议类报表（仅图书管理员） */
+  function canLibraryReport() {
+    return userInfo.value?.role === 'LIBRARIAN'
+  }
+
+  /** 可查看财务对账与欠费明细（仅财务） */
+  function canFinanceReport() {
+    return userInfo.value?.role === 'FINANCE'
   }
 
   /** 是否拥有指定权限码 */
@@ -61,5 +91,5 @@ export const useUserStore = defineStore('user', () => {
     return !!userInfo.value?.roles?.includes(role) || userInfo.value?.role === role
   }
 
-  return { token, userInfo, login, fetchUserInfo, logout, isAdmin, canManageBooks, hasPerm, hasRole }
+  return { token, userInfo, login, fetchUserInfo, logout, isAdmin, canManageBooks, canEditBookBasic, canEditBookPrice, canViewAllFees, canPayFee, canLibraryReport, canFinanceReport, hasPerm, hasRole }
 })

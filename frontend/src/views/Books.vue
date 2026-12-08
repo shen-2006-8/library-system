@@ -11,20 +11,24 @@
                   @keyup.enter="loadData" @clear="loadData">
           <template #prefix><el-icon><Search /></el-icon></template>
         </el-input>
+        <el-select v-if="searchMode === 'simple'" v-model="searchCategory" placeholder="分类" clearable style="width: 140px"
+                   @change="loadData">
+          <el-option v-for="c in BOOK_CATEGORIES" :key="c" :label="c" :value="c" />
+        </el-select>
         <template v-else>
           <el-input v-model="advKeyword" placeholder="书名/作者关键词" clearable style="width: 180px"
                     @keyup.enter="loadData" />
           <el-input v-model="advIsbn" placeholder="ISBN" clearable style="width: 180px"
                     @keyup.enter="loadData" />
-          <el-select v-model="advCategory" placeholder="分类" clearable style="width: 140px">
-            <el-option v-for="c in categories" :key="c" :label="c" :value="c" />
+          <el-select v-model="searchCategory" placeholder="分类" clearable style="width: 140px" @change="loadData">
+            <el-option v-for="c in BOOK_CATEGORIES" :key="c" :label="c" :value="c" />
           </el-select>
         </template>
         <el-button type="primary" @click="loadData"><el-icon><Search /></el-icon> 搜索</el-button>
-        <el-button v-if="store.canManageBooks()" type="success" @click="openAdd">
+        <el-button v-if="store.canEditBookBasic()" type="success" @click="openAdd">
           <el-icon><Plus /></el-icon> 新增图书
         </el-button>
-        <el-upload v-if="store.isAdmin()" ref="uploadRef" :auto-upload="false" :show-file-list="false"
+        <el-upload v-if="store.canEditBookBasic()" ref="uploadRef" :auto-upload="false" :show-file-list="false"
                    accept=".csv" :on-change="onFileChange" action="#">
           <el-button type="warning"><el-icon><Upload /></el-icon> 批量导入CSV</el-button>
         </el-upload>
@@ -36,6 +40,11 @@
         <el-table-column prop="id" label="编号" width="70" />
         <el-table-column prop="bookname" label="书名" min-width="150" />
         <el-table-column prop="author" label="作者" width="120" />
+        <el-table-column label="分类" width="110">
+          <template #default="{ row }">
+            <el-tag :type="categoryTagType(row.category)" size="small" effect="plain">{{ row.category || '其他' }}</el-tag>
+          </template>
+        </el-table-column>
         <el-table-column prop="isbn" label="ISBN" width="150" />
         <el-table-column prop="publish" label="出版社" width="150" />
         <el-table-column prop="price" label="价格" width="90">
@@ -46,15 +55,20 @@
             <el-tag :type="row.stock > 0 ? 'success' : 'danger'" size="small">{{ row.stock }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="date" label="出版日期" width="120" />
-        <el-table-column label="操作" width="220" fixed="right">
+        <el-table-column label="状态" width="110">
           <template #default="{ row }">
-            <el-button v-if="row.stock > 0" link type="primary" size="small" @click="doBorrow(row)">借阅</el-button>
-            <el-button v-else link type="success" size="small" @click="doReserve(row)">预约</el-button>
-            <template v-if="store.canManageBooks()">
+            <el-tag :type="statusTagType(row.status)" size="small" effect="plain">{{ statusLabel(row.status) }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="date" label="出版日期" width="120" />
+        <el-table-column label="操作" width="240" fixed="right">
+          <template #default="{ row }">
+            <el-button v-if="store.hasRole('READER') && row.stock > 0" link type="primary" size="small" @click="doBorrow(row)">借阅</el-button>
+            <template v-if="store.canEditBookBasic()">
               <el-button link type="warning" size="small" @click="openEdit(row)">编辑</el-button>
               <el-button link type="danger" size="small" @click="doDelete(row)">删除</el-button>
             </template>
+            <el-button v-if="store.canEditBookPrice()" link type="primary" size="small" @click="openPrice(row)">改价</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -94,8 +108,16 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
+            <el-form-item label="分类" prop="category">
+              <el-select v-model="form.category" placeholder="请选择分类" style="width:100%">
+                <el-option v-for="c in BOOK_CATEGORIES" :key="c" :label="c" :value="c" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
             <el-form-item label="价格" prop="price">
-              <el-input-number v-model="form.price" :min="0" :precision="2" style="width:100%" />
+              <el-input-number v-model="form.price" :min="0" :precision="2" :disabled="true" style="width:100%" />
+              <div class="field-tip">价格由财务核定，馆员不可修改</div>
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -121,6 +143,22 @@
       </template>
     </el-dialog>
 
+    <!-- 财务改价弹窗 -->
+    <el-dialog v-model="priceVisible" title="修改图书价格" width="420px">
+      <el-form label-width="80px">
+        <el-form-item label="书名">
+          <span>{{ priceForm.bookname }}</span>
+        </el-form-item>
+        <el-form-item label="价格">
+          <el-input-number v-model="priceForm.price" :min="0" :precision="2" style="width:100%" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="priceVisible = false">取消</el-button>
+        <el-button type="primary" :loading="saving" @click="savePrice">保存</el-button>
+      </template>
+    </el-dialog>
+
     <!-- CSV 导入结果弹窗 -->
     <el-dialog v-model="importVisible" title="CSV 导入结果" width="560px">
       <el-alert :type="importResult.failCount === 0 ? 'success' : 'warning'" :closable="false"
@@ -143,8 +181,8 @@ import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import bookApi from '../api/book'
 import borrowApi from '../api/borrow'
-import reservationApi from '../api/reservation'
 import { useUserStore } from '../store/user'
+import { BOOK_CATEGORIES, categoryTagType } from '../constants/bookCategories'
 
 const store = useUserStore()
 const loading = ref(false)
@@ -160,12 +198,13 @@ const keyword = ref('')
 const searchMode = ref('simple')
 const advKeyword = ref('')
 const advIsbn = ref('')
-const advCategory = ref('')
-const categories = ['计算机/IT', '思政政治', '体育健康', '心理教育', '医学', '创新创业', '劳动教育']
+const searchCategory = ref('')
 const dialogVisible = ref(false)
 const editId = ref(null)
+const priceVisible = ref(false)
+const priceForm = reactive({ id: null, bookname: '', price: 0 })
 const formRef = ref()
-const form = reactive({ bookname: '', author: '', isbn: '', publish: '', price: 0, stock: 0, date: '', pic: '' })
+const form = reactive({ bookname: '', author: '', isbn: '', publish: '', category: '', price: 0, stock: 0, date: '', pic: '' })
 const rules = {
   bookname: [{ required: true, message: '请输入书名', trigger: 'blur' }],
   author: [{ required: true, message: '请输入作者', trigger: 'blur' }],
@@ -176,7 +215,7 @@ function resetSearch() {
   keyword.value = ''
   advKeyword.value = ''
   advIsbn.value = ''
-  advCategory.value = ''
+  searchCategory.value = ''
   loadData()
 }
 
@@ -189,8 +228,8 @@ async function loadData() {
     } else {
       params.keyword = advKeyword.value
       params.isbn = advIsbn.value
-      params.category = advCategory.value
     }
+    if (searchCategory.value) params.category = searchCategory.value
     const res = await bookApi.list(params)
     books.value = res.data.records
     total.value = res.data.total
@@ -201,7 +240,7 @@ async function loadData() {
 
 function openAdd() {
   editId.value = null
-  Object.assign(form, { bookname: '', author: '', isbn: '', publish: '', price: 0, stock: 0, date: '', pic: '' })
+  Object.assign(form, { bookname: '', author: '', isbn: '', publish: '', category: '', price: 0, stock: 0, date: '', pic: '' })
   dialogVisible.value = true
 }
 
@@ -216,15 +255,44 @@ async function save() {
     if (!valid) return
     saving.value = true
     try {
-      if (editId.value) await bookApi.update(editId.value, form)
+      if (editId.value) await bookApi.updateBasic(editId.value, form)
       else await bookApi.add(form)
-      ElMessage.success(editId.value ? '更新成功' : '添加成功')
+      ElMessage.success(editId.value ? '更新成功' : '添加成功，待财务核价入库')
       dialogVisible.value = false
       loadData()
     } finally {
       saving.value = false
     }
   })
+}
+
+function openPrice(row) {
+  priceForm.id = row.id
+  priceForm.bookname = row.bookname
+  priceForm.price = row.price ?? 0
+  priceVisible.value = true
+}
+
+async function savePrice() {
+  saving.value = true
+  try {
+    await bookApi.updatePrice(priceForm.id, priceForm.price)
+    ElMessage.success('价格已更新')
+    priceVisible.value = false
+    loadData()
+  } finally {
+    saving.value = false
+  }
+}
+
+function statusLabel(status) {
+  const map = { PENDING_PRICE: '待定价', AVAILABLE: '在馆', BORROWED_OUT: '已借出', MAINTENANCE: '维修中', OFF_SHELF: '已下架' }
+  return map[status] || status || '未知'
+}
+
+function statusTagType(status) {
+  const map = { PENDING_PRICE: 'warning', AVAILABLE: 'success', BORROWED_OUT: 'info', MAINTENANCE: 'danger', OFF_SHELF: 'danger' }
+  return map[status] || 'info'
 }
 
 async function onFileChange(file) {
@@ -269,22 +337,12 @@ async function doBorrow(row) {
   }
 }
 
-async function doReserve(row) {
-  try {
-    await ElMessageBox.confirm(`《${row.bookname}》暂无库存，确认预约排队？`, '预约确认', { type: 'info' })
-    await reservationApi.reserve(row.id)
-    ElMessage.success('预约成功，到馆后将通知您')
-    loadData()
-  } catch (e) {
-    // 用户取消或业务失败（拦截器已提示）
-  }
-}
-
 onMounted(loadData)
 </script>
 
 <style scoped>
 .header-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.field-tip { font-size: 12px; color: #909399; line-height: 1.4; }
 .pagination { display: flex; justify-content: flex-end; margin-top: 20px; }
 @media (max-width: 768px) {
   .header-actions { width: 100%; }

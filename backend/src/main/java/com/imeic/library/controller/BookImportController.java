@@ -14,18 +14,18 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.Map;
 
 /**
- * 图书 CSV 批量导入：仅 ADMIN。
+ * 图书 CSV 批量导入：仅图书管理员（职责分离，管理员不操作图书）。
  * CSV 字段顺序：bookname, author, publish, category, isbn, price, stock
  */
 @RestController
-@RequestMapping("/admin/books")
+@RequestMapping("/books")
 @RequiredArgsConstructor
 public class BookImportController {
 
     private final BookService bookService;
 
     @PostMapping("/import")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('LIBRARIAN')")
     @OperationLog(action = "book:import", targetType = "Book")
     public Result<Map<String, Object>> importCsv(@RequestParam("file") MultipartFile file) {
         return Result.ok(bookService.importCsv(file));

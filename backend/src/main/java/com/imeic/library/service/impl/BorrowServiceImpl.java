@@ -4,15 +4,12 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.imeic.library.common.BusinessException;
 import com.imeic.library.entity.Book;
 import com.imeic.library.entity.BorrowRecord;
-import com.imeic.library.entity.Reservation;
 import com.imeic.library.entity.User;
 import com.imeic.library.mapper.BookMapper;
 import com.imeic.library.mapper.BorrowRecordMapper;
-import com.imeic.library.mapper.ReservationMapper;
 import com.imeic.library.service.BorrowService;
 import com.imeic.library.service.ConfigKeys;
 import com.imeic.library.service.FeeService;
-import com.imeic.library.service.ReservationService;
 import com.imeic.library.service.SystemConfigService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -30,13 +27,12 @@ public class BorrowServiceImpl implements BorrowService {
 
     private final BorrowRecordMapper borrowRecordMapper;
     private final BookMapper bookMapper;
-    private final ReservationMapper reservationMapper;
     private final FeeService feeService;
-    private final ReservationService reservationService;
     private final SystemConfigService systemConfigService;
 
     private boolean isManager(User user) {
-        return user != null && ("ADMIN".equals(user.getRole()) || "LIBRARIAN".equals(user.getRole()));
+        // 全馆借阅视图仅图书管理员可见；读者只看本人记录，管理员不参与借阅业务
+        return user != null && "LIBRARIAN".equals(user.getRole());
     }
 
     @Override
@@ -58,6 +54,18 @@ public class BorrowServiceImpl implements BorrowService {
         Book book = bookMapper.selectById(bookId);
         if (book == null) {
             throw new BusinessException(404, "图书不存在");
+        }
+
+        // 3.1 图书可借状态校验：待定价 / 维修中 / 已下架不可借阅
+        String status = book.getStatus();
+        if ("PENDING_PRICE".equals(status)) {
+            throw new BusinessException(400, "图书尚未定价，暂不可借阅");
+        }
+        if ("MAINTENANCE".equals(status)) {
+            throw new BusinessException(400, "图书维修中，暂不可借阅");
+        }
+        if ("OFF_SHELF".equals(status)) {
+            throw new BusinessException(400, "图书已下架，暂不可借阅");
         }
 
         // 4. 重复借阅（主动提示；唯一索引 uk_user_book_active 兜底防并发重复）
@@ -102,12 +110,8 @@ public class BorrowServiceImpl implements BorrowService {
         record.setUsername(currentUser.getUsername());
         borrowRecordMapper.insert(record);
 
-        // 库存归零则复位图书状态为借出
-        Book refreshed = bookMapper.selectById(bookId);
-        if (refreshed != null && refreshed.getStock() != null && refreshed.getStock() <= 0) {
-            refreshed.setStatus("BORROWED_OUT");
-            bookMapper.updateById(refreshed);
-        }
+        // 库存归零则条件置为借出（专用 SQL，不整行覆盖）
+        bookMapper.markBorrowedOut(bookId);
     }
 
     @Override
@@ -120,7 +124,7 @@ public class BorrowServiceImpl implements BorrowService {
         if (!"BORROWED".equals(record.getStatus()) && !"OVERDUE".equals(record.getStatus())) {
             throw new BusinessException(400, "该记录已归还");
         }
-        // 读者只能归还自己的借阅；馆员/管理员可代还
+        // 读者只能归还自己的借阅；图书管理员可代还
         if (!isManager(currentUser) && !record.getUserId().equals(currentUser.getId())) {
             throw new BusinessException(403, "只能归还自己的借阅");
         }
@@ -136,19 +140,11 @@ public class BorrowServiceImpl implements BorrowService {
         record.setActive(null);
         borrowRecordMapper.updateById(record);
 
-        // 回补库存并复位在馆状态
+        // 回补库存并条件复位在馆状态（专用 SQL，不整行覆盖）
         if (book != null) {
             bookMapper.returnStock(record.getBookId());
-            Book refreshed = bookMapper.selectById(record.getBookId());
-            if (refreshed != null && refreshed.getStock() != null && refreshed.getStock() > 0
-                    && !"OFF_SHELF".equals(refreshed.getStatus()) && !"MAINTENANCE".equals(refreshed.getStatus())) {
-                refreshed.setStatus("AVAILABLE");
-                bookMapper.updateById(refreshed);
-            }
+            bookMapper.markAvailable(record.getBookId());
         }
-
-        // 通知排队中的下一位预约人
-        reservationService.notifyNextInQueue(record.getBookId());
     }
 
     @Override
@@ -173,14 +169,6 @@ public class BorrowServiceImpl implements BorrowService {
         int renewCount = record.getRenewCount() == null ? 0 : record.getRenewCount();
         if (renewCount >= maxRenew) {
             throw new BusinessException(400, "已达续借上限（" + maxRenew + " 次）");
-        }
-
-        // 有他人预约排队时不可续借
-        Long queue = reservationMapper.selectCount(new LambdaQueryWrapper<Reservation>()
-                .eq(Reservation::getBookId, record.getBookId())
-                .in(Reservation::getStatus, "PENDING", "NOTIFIED"));
-        if (queue != null && queue > 0) {
-            throw new BusinessException(400, "该书有预约排队，暂不可续借");
         }
 
         int borrowDays = systemConfigService.getInt(ConfigKeys.BORROW_DAYS, 30);

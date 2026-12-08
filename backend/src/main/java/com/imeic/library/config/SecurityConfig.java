@@ -6,6 +6,7 @@ import com.imeic.library.security.JwtAuthenticationFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -44,8 +45,11 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/auth/**").permitAll()
                 .requestMatchers("/error").permitAll()
+                // 技术后台：用户/角色/日志/参数/逾期扫描，仅系统管理员
                 .requestMatchers("/admin/**").hasRole("ADMIN")
-                .requestMatchers("/librarian/**").hasAnyRole("LIBRARIAN", "ADMIN")
+                // 全馆费用流水与登记缴费：仅财务
+                .requestMatchers(HttpMethod.GET, "/librarian/fees").hasRole("FINANCE")
+                .requestMatchers(HttpMethod.POST, "/librarian/fees/*/pay").hasRole("FINANCE")
                 .anyRequest().authenticated()
             )
             .exceptionHandling(ex -> ex

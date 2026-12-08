@@ -16,8 +16,8 @@ import java.util.Map;
 
 /**
  * 统计报表接口（只读）。
- * 报表查看：ADMIN / LIBRARIAN / FINANCE；财务对账：ADMIN / FINANCE。
- * 不挂 /admin/** 前缀，避免被路由级 ADMIN 规则拦截新角色。
+ * 借阅趋势/热门/采购建议：LIBRARIAN；财务对账与欠费明细：FINANCE；一致性校验：ADMIN。
+ * 不挂 /admin/** 前缀，避免被路由级 ADMIN 规则拦截业务角色。
  */
 @RestController
 @RequestMapping("/reports")
@@ -26,9 +26,9 @@ public class ReportController {
 
     private final ReportService reportService;
 
-    /** 报表总览 */
+    /** 报表总览（借阅趋势/热门/采购建议/资源利用率） */
     @GetMapping("/overview")
-    @PreAuthorize("hasAnyRole('ADMIN','LIBRARIAN','FINANCE')")
+    @PreAuthorize("hasRole('LIBRARIAN')")
     public Result<Map<String, Object>> overview(@RequestParam(required = false) String start,
                                                 @RequestParam(required = false) String end,
                                                 @RequestParam(required = false, defaultValue = "month") String groupBy) {
@@ -37,7 +37,7 @@ public class ReportController {
 
     /** 热门图书 TOP */
     @GetMapping("/top-books")
-    @PreAuthorize("hasAnyRole('ADMIN','LIBRARIAN','FINANCE')")
+    @PreAuthorize("hasRole('LIBRARIAN')")
     public Result<List<Map<String, Object>>> topBooks(@RequestParam(required = false) String start,
                                                       @RequestParam(required = false) String end,
                                                       @RequestParam(required = false, defaultValue = "10") int limit) {
@@ -46,21 +46,21 @@ public class ReportController {
 
     /** 采购建议清单 */
     @GetMapping("/purchase-suggest")
-    @PreAuthorize("hasAnyRole('ADMIN','LIBRARIAN','FINANCE')")
+    @PreAuthorize("hasRole('LIBRARIAN')")
     public Result<List<Map<String, Object>>> purchaseSuggest() {
         return Result.ok(reportService.purchaseSuggest());
     }
 
     /** 财务对账概览 */
     @GetMapping("/finance/overview")
-    @PreAuthorize("hasAnyRole('ADMIN','FINANCE')")
+    @PreAuthorize("hasRole('FINANCE')")
     public Result<Map<String, Object>> financeOverview() {
         return Result.ok(reportService.financeOverview());
     }
 
     /** 欠费明细 */
     @GetMapping("/finance/unpaid")
-    @PreAuthorize("hasAnyRole('ADMIN','FINANCE')")
+    @PreAuthorize("hasRole('FINANCE')")
     public Result<List<Map<String, Object>>> unpaidDetails() {
         return Result.ok(reportService.unpaidDetails());
     }
@@ -74,7 +74,7 @@ public class ReportController {
 
     /** 借阅流水 Excel 导出 */
     @GetMapping("/export/borrow")
-    @PreAuthorize("hasAnyRole('ADMIN','LIBRARIAN','FINANCE')")
+    @PreAuthorize("hasRole('LIBRARIAN')")
     public ResponseEntity<byte[]> exportBorrow(@RequestParam(required = false) String start,
                                               @RequestParam(required = false) String end) {
         byte[] bytes = reportService.exportBorrow(start, end);
@@ -83,7 +83,7 @@ public class ReportController {
 
     /** 热门图书 Excel 导出 */
     @GetMapping("/export/top-books")
-    @PreAuthorize("hasAnyRole('ADMIN','LIBRARIAN','FINANCE')")
+    @PreAuthorize("hasRole('LIBRARIAN')")
     public ResponseEntity<byte[]> exportTopBooks(@RequestParam(required = false) String start,
                                                  @RequestParam(required = false) String end) {
         byte[] bytes = reportService.exportTopBooks(start, end);

@@ -9,6 +9,7 @@ import com.imeic.library.entity.User;
 import com.imeic.library.mapper.BookMapper;
 import com.imeic.library.mapper.BorrowRecordMapper;
 import com.imeic.library.mapper.FeeRecordMapper;
+import com.imeic.library.mapper.UserMapper;
 import com.imeic.library.service.ConfigKeys;
 import com.imeic.library.service.FeeService;
 import com.imeic.library.service.SystemConfigService;
@@ -21,7 +22,10 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -31,6 +35,7 @@ public class FeeServiceImpl implements FeeService {
     private final BorrowRecordMapper borrowRecordMapper;
     private final BookMapper bookMapper;
     private final SystemConfigService systemConfigService;
+    private final UserMapper userMapper;
 
     @Override
     public int overdueDays(BorrowRecord record, LocalDate baseDate) {
@@ -49,8 +54,9 @@ public class FeeServiceImpl implements FeeService {
         double perDay = systemConfigService.getDouble(ConfigKeys.OVERDUE_FEE_PER_DAY, 0.1);
         double multiple = systemConfigService.getDouble(ConfigKeys.OVERDUE_FEE_CAP_MULTIPLE, 1);
         BigDecimal raw = BigDecimal.valueOf(days).multiply(BigDecimal.valueOf(perDay));
-        if (book != null && book.getPrice() != null && book.getPrice() > 0 && multiple > 0) {
-            BigDecimal cap = BigDecimal.valueOf(book.getPrice() * multiple);
+        BigDecimal bookPrice = book == null ? null : book.getPrice();
+        if (bookPrice != null && bookPrice.compareTo(BigDecimal.ZERO) > 0 && multiple > 0) {
+            BigDecimal cap = bookPrice.multiply(BigDecimal.valueOf(multiple));
             raw = raw.min(cap);
         }
         return raw.setScale(2, RoundingMode.HALF_UP);
@@ -183,8 +189,25 @@ public class FeeServiceImpl implements FeeService {
 
     @Override
     public List<FeeRecord> listAll() {
-        return feeRecordMapper.selectList(new LambdaQueryWrapper<FeeRecord>()
+        List<FeeRecord> list = feeRecordMapper.selectList(new LambdaQueryWrapper<FeeRecord>()
                 .orderByDesc(FeeRecord::getCreateTime));
+        if (list.isEmpty()) {
+            return list;
+        }
+        // 批量回填缴费人账号/姓名，供全馆列表筛选展示
+        List<Long> userIds = list.stream().map(FeeRecord::getUserId)
+                .filter(id -> id != null).distinct().collect(Collectors.toList());
+        Map<Long, User> userMap = userIds.isEmpty() ? Collections.emptyMap()
+                : userMapper.selectBatchIds(userIds).stream()
+                .collect(Collectors.toMap(User::getId, u -> u, (a, b) -> a));
+        for (FeeRecord f : list) {
+            User u = f.getUserId() == null ? null : userMap.get(f.getUserId());
+            if (u != null) {
+                f.setUsername(u.getUsername());
+                f.setRealName(u.getRealName());
+            }
+        }
+        return list;
     }
 
     @Override

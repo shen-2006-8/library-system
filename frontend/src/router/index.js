@@ -14,16 +14,14 @@ const routes = [
     redirect: '/dashboard',
     children: [
       { path: 'dashboard', name: 'Dashboard', component: () => import('../views/Dashboard.vue'), meta: { title: '首页概览', icon: 'DataLine' } },
-      { path: 'books', name: 'Books', component: () => import('../views/Books.vue'), meta: { title: '图书管理', icon: 'Reading' } },
-      { path: 'borrows', name: 'Borrows', component: () => import('../views/Borrows.vue'), meta: { title: '借阅管理', icon: 'Tickets' } },
-      { path: 'reservations', name: 'Reservations', component: () => import('../views/Reservations.vue'), meta: { title: '预约管理', icon: 'Calendar' } },
-      { path: 'fees', name: 'Fees', component: () => import('../views/Fees.vue'), meta: { title: '费用明细', icon: 'Wallet' } },
-      { path: 'reports', name: 'Reports', component: () => import('../views/Reports.vue'), meta: { title: '统计报表', icon: 'DataAnalysis', roles: ['ADMIN', 'LIBRARIAN', 'FINANCE'] } },
+      { path: 'books', name: 'Books', component: () => import('../views/Books.vue'), meta: { title: '图书管理', icon: 'Reading', roles: ['ADMIN', 'LIBRARIAN', 'FINANCE', 'READER'] } },
+      { path: 'borrows', name: 'Borrows', component: () => import('../views/Borrows.vue'), meta: { title: '借阅管理', icon: 'Tickets', roles: ['LIBRARIAN', 'READER'] } },
+      { path: 'fees', name: 'Fees', component: () => import('../views/Fees.vue'), meta: { title: '费用明细', icon: 'Wallet', roles: ['FINANCE', 'READER'] } },
+      { path: 'reports', name: 'Reports', component: () => import('../views/Reports.vue'), meta: { title: '统计报表', icon: 'DataAnalysis', roles: ['LIBRARIAN', 'FINANCE'] } },
       { path: 'users', name: 'Users', component: () => import('../views/Users.vue'), meta: { title: '用户管理', icon: 'User', roles: ['ADMIN'] } },
       { path: 'roles', name: 'Roles', component: () => import('../views/Roles.vue'), meta: { title: '权限配置', icon: 'Key', roles: ['ADMIN'] } },
       { path: 'logs', name: 'Logs', component: () => import('../views/Logs.vue'), meta: { title: '日志检索', icon: 'Document', roles: ['ADMIN'] } },
-      { path: 'backups', name: 'Backups', component: () => import('../views/Backups.vue'), meta: { title: '数据备份', icon: 'Folder', roles: ['ADMIN'] } },
-      { path: 'settings', name: 'Settings', component: () => import('../views/Settings.vue'), meta: { title: '参数设置', icon: 'Tools', roles: ['ADMIN', 'LIBRARIAN'] } },
+      { path: 'settings', name: 'Settings', component: () => import('../views/Settings.vue'), meta: { title: '参数设置', icon: 'Tools', roles: ['ADMIN'] } },
       { path: 'profile', name: 'Profile', component: () => import('../views/Profile.vue'), meta: { title: '个人中心', icon: 'Setting' } }
     ]
   }

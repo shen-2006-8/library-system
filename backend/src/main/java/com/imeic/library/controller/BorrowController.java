@@ -9,6 +9,7 @@ import com.imeic.library.service.BorrowService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -31,6 +32,7 @@ public class BorrowController {
 
     @PostMapping("/borrow/{bookId}")
     @OperationLog(action = "borrow:manage", targetType = "BorrowRecord")
+    @PreAuthorize("hasAnyRole('READER','LIBRARIAN')")
     public Result<Void> borrow(@PathVariable Integer bookId) {
         borrowService.borrow(bookId, currentUser());
         return Result.ok();
@@ -38,6 +40,7 @@ public class BorrowController {
 
     @PostMapping("/return/{recordId}")
     @OperationLog(action = "borrow:manage", targetType = "BorrowRecord")
+    @PreAuthorize("hasAnyRole('READER','LIBRARIAN')")
     public Result<Void> returnBook(@PathVariable Long recordId) {
         borrowService.returnBook(recordId, currentUser());
         return Result.ok();
@@ -45,17 +48,20 @@ public class BorrowController {
 
     @PostMapping("/renew/{recordId}")
     @OperationLog(action = "borrow:manage", targetType = "BorrowRecord")
+    @PreAuthorize("hasAnyRole('READER','LIBRARIAN')")
     public Result<Void> renew(@PathVariable Long recordId) {
         borrowService.renew(recordId, currentUser());
         return Result.ok();
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('READER','LIBRARIAN')")
     public Result<List<BorrowRecord>> list() {
         return Result.ok(borrowService.listRecords(currentUser()));
     }
 
     @GetMapping("/statistics")
+    @PreAuthorize("hasRole('LIBRARIAN')")
     public Result<Object> statistics() {
         return Result.ok(borrowService.statistics());
     }

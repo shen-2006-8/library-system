@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -24,10 +25,10 @@ public class Book {
 
     private String author;
 
-    /** 图书分类：计算机 / 思政政治 / 体育健康 / 心理教育 / 医学 / 其他 */
+    /** 图书分类：计算机/IT、文学小说、经济管理、历史地理、医药卫生、自然科学、教育体育、其他 */
     private String category;
 
-    private Double price;
+    private BigDecimal price;
 
     private String publish;
 
@@ -38,7 +39,7 @@ public class Book {
     /** 库存数量 */
     private Integer stock;
 
-    /** 在馆状态：AVAILABLE 在馆 / BORROWED_OUT 借出 / RESERVED 预约中 / MAINTENANCE 维修 / OFF_SHELF 下架 */
+    /** 在馆状态：PENDING_PRICE 待定价 / AVAILABLE 在馆 / BORROWED_OUT 借出 / MAINTENANCE 维修 / OFF_SHELF 下架 */
     private String status;
 
     /** 楼层 */

@@ -17,4 +17,13 @@ public interface BookMapper extends BaseMapper<Book> {
     /** 归还回补库存 +1 */
     @Update("UPDATE bookinfo SET stock = stock + 1 WHERE id = #{id}")
     int returnStock(Integer id);
+
+    /** 库存归零后仅将状态置为借出（条件更新，不整行覆盖） */
+    @Update("UPDATE bookinfo SET status = 'BORROWED_OUT' WHERE id = #{id} AND stock <= 0")
+    int markBorrowedOut(Integer id);
+
+    /** 归还后库存大于 0 且未被下架/维修时，复位为在馆可借（条件更新，不整行覆盖） */
+    @Update("UPDATE bookinfo SET status = 'AVAILABLE' WHERE id = #{id} AND stock > 0 " +
+            "AND status NOT IN ('OFF_SHELF', 'MAINTENANCE')")
+    int markAvailable(Integer id);
 }

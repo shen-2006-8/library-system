@@ -103,4 +103,37 @@ public interface ReportMapper {
     /** 一致性校验：借阅流水总条数（报表口径应与该值对齐） */
     @Select("SELECT COUNT(*) FROM borrow_record")
     long totalBorrowCount();
+
+    /** 系统访问趋势：成功登录按日汇总（管理员看板） */
+    @Select("SELECT DATE(create_time) AS period, COUNT(*) AS count " +
+            "FROM login_log " +
+            "WHERE success = 1 AND (#{start} IS NULL OR DATE(create_time) >= #{start}) " +
+            "GROUP BY DATE(create_time) ORDER BY period")
+    List<Map<String, Object>> loginTrend(@Param("start") String start);
+
+    /** 借阅趋势：按日汇总（图书管理员看板） */
+    @Select("SELECT DATE(borrow_date) AS period, COUNT(*) AS count " +
+            "FROM borrow_record " +
+            "WHERE (#{start} IS NULL OR borrow_date >= #{start}) " +
+            "GROUP BY DATE(borrow_date) ORDER BY period")
+    List<Map<String, Object>> borrowTrend(@Param("start") String start);
+
+    /** 财务收入趋势：已缴费按日汇总金额（财务看板） */
+    @Select("SELECT DATE(pay_time) AS period, COALESCE(SUM(amount),0) AS amount " +
+            "FROM fee_record " +
+            "WHERE status = 'PAID' AND pay_time IS NOT NULL " +
+            "AND (#{start} IS NULL OR DATE(pay_time) >= #{start}) " +
+            "GROUP BY DATE(pay_time) ORDER BY period")
+    List<Map<String, Object>> incomeTrend(@Param("start") String start);
+
+    /** 读者个人借阅分类占比（联表图书分类） */
+    @Select("SELECT COALESCE(b.category, '未分类') AS category, COUNT(*) AS count " +
+            "FROM borrow_record br LEFT JOIN bookinfo b ON br.book_id = b.id " +
+            "WHERE br.user_id = #{userId} " +
+            "GROUP BY COALESCE(b.category, '未分类') ORDER BY count DESC")
+    List<Map<String, Object>> readerCategoryShare(@Param("userId") Long userId);
+
+    /** 费用状态笔数分布（财务看板饼图） */
+    @Select("SELECT status, COUNT(*) AS count FROM fee_record GROUP BY status")
+    List<Map<String, Object>> feeStatusCount();
 }
