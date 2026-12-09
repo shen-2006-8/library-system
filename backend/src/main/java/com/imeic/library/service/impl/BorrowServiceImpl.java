@@ -37,7 +37,7 @@ public class BorrowServiceImpl implements BorrowService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void borrow(Integer bookId, User currentUser) {
+    public void borrow(Integer bookId, Integer borrowDays, User currentUser) {
         // 1. 账号状态
         if (currentUser.getStatus() != null && currentUser.getStatus() == 0) {
             throw new BusinessException(403, "账号已被禁用，暂不可借阅");
@@ -94,13 +94,18 @@ public class BorrowServiceImpl implements BorrowService {
             throw new BusinessException(400, "该图书库存不足，暂不可借");
         }
 
-        // 7. 写入借阅记录
-        int borrowDays = systemConfigService.getInt(ConfigKeys.BORROW_DAYS, 30);
+        // 7. 写入借阅记录：读者自选借期，空值/非正数回退默认天数；不得超过配置的最大可借天数
+        int maxDays = systemConfigService.getInt(ConfigKeys.BORROW_MAX_DAYS, 30);
+        int defaultDays = systemConfigService.getInt(ConfigKeys.BORROW_DAYS, 30);
+        int days = (borrowDays == null || borrowDays <= 0) ? defaultDays : borrowDays;
+        if (days > maxDays) {
+            throw new BusinessException(400, "借阅天数不能超过最大可借天数（" + maxDays + " 天）");
+        }
         BorrowRecord record = new BorrowRecord();
         record.setUserId(currentUser.getId());
         record.setBookId(bookId);
         record.setBorrowDate(LocalDate.now());
-        record.setDueDate(LocalDate.now().plusDays(borrowDays));
+        record.setDueDate(LocalDate.now().plusDays(days));
         record.setStatus("BORROWED");
         record.setActive(1);
         record.setRenewCount(0);
@@ -175,6 +180,14 @@ public class BorrowServiceImpl implements BorrowService {
         record.setDueDate(record.getDueDate().plusDays(borrowDays));
         record.setRenewCount(renewCount + 1);
         borrowRecordMapper.updateById(record);
+    }
+
+    @Override
+    public Map<String, Object> borrowOptions() {
+        Map<String, Object> options = new HashMap<>();
+        options.put("maxDays", systemConfigService.getInt(ConfigKeys.BORROW_MAX_DAYS, 30));
+        options.put("defaultDays", systemConfigService.getInt(ConfigKeys.BORROW_DAYS, 30));
+        return options;
     }
 
     @Override

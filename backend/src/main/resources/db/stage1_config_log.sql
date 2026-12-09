@@ -66,6 +66,7 @@ CREATE TABLE IF NOT EXISTS `login_log` (
 -- ----------------------------
 INSERT INTO `system_config` (`config_key`, `config_value`, `config_name`, `config_group`, `remark`) VALUES
   ('borrow.days',              '30',  '借阅天数',         'BORROW', '单次借阅可借天数，默认 30 天'),
+  ('borrow.max.days',          '30',  '最大借阅天数',     'BORROW', '读者自选借期不得超过该上限，默认 30 天'),
   ('borrow.limit.reader',      '5',   '读者可借册数上限', 'BORROW', '普通读者在借册数上限'),
   ('borrow.limit.staff',       '10',  '员工可借册数上限', 'BORROW', '员工（馆员/管理员）在借册数上限'),
   ('renew.times',              '1',   '可续借次数',       'BORROW', '每册可续借次数，默认 1 次'),

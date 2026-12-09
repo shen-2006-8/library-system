@@ -173,6 +173,23 @@
         <el-button type="primary" @click="importVisible = false">关闭</el-button>
       </template>
     </el-dialog>
+
+    <!-- 借阅确认弹窗（自选借期） -->
+    <el-dialog v-model="borrowVisible" title="确认借阅" width="420px">
+      <el-form label-width="90px">
+        <el-form-item label="图书">
+          <span>{{ borrowForm.bookname }}</span>
+        </el-form-item>
+        <el-form-item label="借阅天数">
+          <el-input-number v-model="borrowForm.days" :min="1" :max="maxDays" style="width:100%" />
+        </el-form-item>
+        <div class="field-tip">最长可借 {{ maxDays }} 天，超过上限将无法借阅。</div>
+      </el-form>
+      <template #footer>
+        <el-button @click="borrowVisible = false">取消</el-button>
+        <el-button type="primary" :loading="saving" @click="confirmBorrow">确认借阅</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -203,6 +220,11 @@ const dialogVisible = ref(false)
 const editId = ref(null)
 const priceVisible = ref(false)
 const priceForm = reactive({ id: null, bookname: '', price: 0 })
+const borrowVisible = ref(false)
+const borrowForm = reactive({ id: null, bookname: '', days: 30 })
+const maxDays = ref(30)
+const defaultDays = ref(30)
+let optionsLoaded = false
 const formRef = ref()
 const form = reactive({ bookname: '', author: '', isbn: '', publish: '', category: '', price: 0, stock: 0, date: '', pic: '' })
 const rules = {
@@ -326,14 +348,45 @@ async function doDelete(row) {
   }
 }
 
-async function doBorrow(row) {
+async function loadBorrowOptions() {
+  if (optionsLoaded) return
   try {
-    await ElMessageBox.confirm(`确认借阅《${row.bookname}》？借期 30 天。`, '借阅确认', { type: 'info' })
-    await borrowApi.borrow(row.id)
-    ElMessage.success('借阅成功')
-    loadData()
+    const res = await borrowApi.options()
+    maxDays.value = res.data.maxDays ?? 30
+    defaultDays.value = res.data.defaultDays ?? 30
   } catch (e) {
-    // 用户取消或业务失败（拦截器已提示）
+    // 配置拉取失败时保留默认 30 天，拦截器已提示
+  } finally {
+    optionsLoaded = true
+  }
+}
+
+function doBorrow(row) {
+  loadBorrowOptions()
+  borrowForm.id = row.id
+  borrowForm.bookname = row.bookname
+  borrowForm.days = defaultDays.value
+  borrowVisible.value = true
+}
+
+async function confirmBorrow() {
+  const days = Number(borrowForm.days)
+  if (!days || days <= 0) {
+    ElMessage.warning('请选择有效的借阅天数')
+    return
+  }
+  if (days > maxDays.value) {
+    ElMessage.warning(`借阅天数不能超过最大可借天数（${maxDays.value} 天）`)
+    return
+  }
+  saving.value = true
+  try {
+    await borrowApi.borrow(borrowForm.id, days)
+    ElMessage.success('借阅成功')
+    borrowVisible.value = false
+    loadData()
+  } finally {
+    saving.value = false
   }
 }
 

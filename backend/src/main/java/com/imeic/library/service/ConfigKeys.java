@@ -8,8 +8,10 @@ public final class ConfigKeys {
     private ConfigKeys() {
     }
 
-    /** 借期（天） */
+    /** 借期（天）：读者未自选时的默认借阅天数 */
     public static final String BORROW_DAYS = "borrow.days";
+    /** 单次借阅最大可借天数：读者自选借期不得超过该上限 */
+    public static final String BORROW_MAX_DAYS = "borrow.max.days";
     /** 读者可借册数上限 */
     public static final String LIMIT_READER = "borrow.limit.reader";
     /** 员工（非读者）可借册数上限 */

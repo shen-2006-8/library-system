@@ -186,7 +186,13 @@ async function loadConsistency() {
 }
 
 function downloadBlob(res, filename) {
-  const blob = new Blob([res.data], {
+  // 兼容两种形态：拦截器返回完整 response（res.data 为 Blob），或直接返回 Blob
+  const data = res && res.data instanceof Blob ? res.data : (res instanceof Blob ? res : null)
+  if (!data) {
+    ElMessage.error('导出失败，未获取到文件数据')
+    return
+  }
+  const blob = new Blob([data], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
   })
   const url = URL.createObjectURL(blob)

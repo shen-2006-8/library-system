@@ -22,6 +22,11 @@ request.interceptors.request.use(
 // 响应拦截器：统一处理错误与 401
 request.interceptors.response.use(
   response => {
+    // 文件下载（blob）：保留完整 response，由调用方取 response.data 作为二进制流，
+    // 不能按 JSON 解包，否则 Blob 被二次解包成 undefined，导出文件为空。
+    if (response.config.responseType === 'blob') {
+      return response
+    }
     const res = response.data
     if (res.code && res.code !== 200) {
       ElMessage.error(res.message || '请求失败')

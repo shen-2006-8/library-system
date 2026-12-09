@@ -13,6 +13,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 借阅接口：借书、还书、借阅列表、统计
@@ -30,11 +31,18 @@ public class BorrowController {
         return authService.getCurrentUser(auth.getName());
     }
 
+    @GetMapping("/options")
+    @PreAuthorize("hasAnyRole('READER','LIBRARIAN')")
+    public Result<Map<String, Object>> options() {
+        return Result.ok(borrowService.borrowOptions());
+    }
+
     @PostMapping("/borrow/{bookId}")
     @OperationLog(action = "borrow:manage", targetType = "BorrowRecord")
     @PreAuthorize("hasAnyRole('READER','LIBRARIAN')")
-    public Result<Void> borrow(@PathVariable Integer bookId) {
-        borrowService.borrow(bookId, currentUser());
+    public Result<Void> borrow(@PathVariable Integer bookId,
+                               @RequestParam(required = false) Integer borrowDays) {
+        borrowService.borrow(bookId, borrowDays, currentUser());
         return Result.ok();
     }
 
