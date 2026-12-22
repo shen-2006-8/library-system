@@ -20,6 +20,7 @@ function Call($s, $m, $p, $b) {
 function Cfg { return (Q "SELECT config_value FROM system_config WHERE config_key='$KEY';")[0] }
 
 $cfg0 = Cfg
+$ts0 = (Q "SELECT update_time FROM system_config WHERE config_key='$KEY';")[0]
 "基线：$KEY=$cfg0 ；sys_approval=" + ((Q "SELECT COUNT(*) FROM sys_approval;")[0]) + " ；operation_log=" + ((Q "SELECT COUNT(*) FROM operation_log;")[0])
 
 $L = Login 'librarian'; $A = Login 'admin'; $F = Login 'finance2'; $AU = Login 'auditor'
@@ -60,9 +61,9 @@ $p8 = Call $A 'Post' "/api/approvals/$cId/execute" '{}'
 "code=$($p8.code) msg=$($p8.message)"
 
 "---- 步骤 8b 还原 ----"
-Q "UPDATE system_config SET config_value='$cfg0' WHERE config_key='$KEY';" | Out-Null
+Q "UPDATE system_config SET config_value='$cfg0', update_time='$ts0' WHERE config_key='$KEY';" | Out-Null
 Q "DELETE FROM sys_approval WHERE id>8; ALTER TABLE sys_approval AUTO_INCREMENT=9;" | Out-Null
-Q "DELETE FROM operation_log WHERE id>107; ALTER TABLE operation_log AUTO_INCREMENT=108;" | Out-Null
+Q "DELETE FROM operation_log WHERE id>101; ALTER TABLE operation_log AUTO_INCREMENT=102;" | Out-Null
 Q "DELETE FROM login_log WHERE id>411; ALTER TABLE login_log AUTO_INCREMENT=412;" | Out-Null
 "还原后：$KEY=" + (Cfg) +
  " ；sys_approval=" + ((Q "SELECT COUNT(*) FROM sys_approval;")[0]) +

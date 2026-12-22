@@ -39,6 +39,6 @@ public class AdminConfigController {
         User operator = CurrentUser.get(request);
         RoleGuard.requireRole(operator, "ADMIN", "LIBRARIAN", "FINANCE");
         throw new com.imeic.book.common.BusinessException(403,
-                "参数变更须经审批链执行：请在「审批中心」提交变更提议，由对应角色复核后由系统写入");
+                "参数变更不开放直改，须经审批链执行：请由业务角色（馆员/财务）在「审批中心」发起变更提议，管理员复核后由另一名管理员落地写入");
     }
 }

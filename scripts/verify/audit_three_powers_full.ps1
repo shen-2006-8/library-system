@@ -6,8 +6,8 @@ $mysql = 'C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe'
 $pwd_  = 'Shen2006@'
 
 # ---- 基线（探测前实测值） ----
-$baseline = @{ users=8; bookinfo=188; borrow_record=39; fee_record=10; sys_approval=8; operation_log=107; login_log=129; system_config=11 }
-$maxLogin = 411; $maxOp = 107; $maxAppr = 8
+$baseline = @{ users=8; bookinfo=188; borrow_record=39; fee_record=10; sys_approval=8; operation_log=101; login_log=129; system_config=11 }
+$maxLogin = 411; $maxOp = 101; $maxAppr = 8
 
 function Login($user) {
   $s = New-Object Microsoft.PowerShell.Commands.WebRequestSession

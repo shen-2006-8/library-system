@@ -18,6 +18,7 @@ function Call($s, $m, $p, $b) {
 
 $cfg0 = (Q "SELECT config_value FROM system_config WHERE config_key='overdue.fee.per.day';")[0]
 $role0 = (Q "SELECT role FROM users WHERE id=14;")[0]
+$ts1 = (Q "SELECT update_time FROM system_config WHERE config_key='overdue.fee.per.day';")[0]
 "基线：overdue.fee.per.day=$cfg0 ；users#14.role=$role0 ；sys_approval=" + ((Q "SELECT COUNT(*) FROM sys_approval;")[0])
 
 $L = Login 'librarian'; $A = Login 'admin'; $F = Login 'finance2'; $AU = Login 'auditor'
@@ -62,9 +63,9 @@ Q "SELECT id,biz_type,status,proposer_id,approver_id,executor_id,executor_role,a
 
 "---- 步骤 8b 还原 ----"
 Q "UPDATE users SET role='READER', department='读者' WHERE id=14; UPDATE sys_user_role SET role_code='READER' WHERE user_id=14;" | Out-Null
-Q "UPDATE system_config SET config_value='$cfg0' WHERE config_key='overdue.fee.per.day';" | Out-Null
+Q "UPDATE system_config SET config_value='$cfg0', update_time='$ts1' WHERE config_key='overdue.fee.per.day';" | Out-Null
 Q "DELETE FROM sys_approval WHERE id>8; ALTER TABLE sys_approval AUTO_INCREMENT=9;" | Out-Null
-Q "DELETE FROM operation_log WHERE id>107; ALTER TABLE operation_log AUTO_INCREMENT=108;" | Out-Null
+Q "DELETE FROM operation_log WHERE id>101; ALTER TABLE operation_log AUTO_INCREMENT=102;" | Out-Null
 Q "DELETE FROM login_log WHERE id>411; ALTER TABLE login_log AUTO_INCREMENT=412;" | Out-Null
 "还原后：config=" + ((Q "SELECT config_value FROM system_config WHERE config_key='overdue.fee.per.day';")[0]) +
  " ；users#14=" + ((Q "SELECT role FROM users WHERE id=14;")[0]) +
