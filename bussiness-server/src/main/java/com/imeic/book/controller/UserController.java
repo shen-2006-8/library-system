@@ -73,11 +73,8 @@ public class UserController {
         if ("ADMIN".equals(target.getRole())) {
             throw new com.imeic.book.common.BusinessException(403, "不能调整其他管理员的角色");
         }
-        if ("ADMIN".equals(body.get("role"))) {
-            throw new com.imeic.book.common.BusinessException(409,
-                    "授予系统管理员须双人复核：请在「审批中心」提交授权变更，由另一名管理员批准");
-        }
-        userService.updateRole(id, body.get("role"));
+        // 只有"回到 READER"直接生效；LIBRARIAN / FINANCE / ADMIN 一律 409 转审批
+        userService.changeRole(id, body.get("role"));
         logService.recordOperation(operator, "user:role", "User", String.valueOf(id),
                 request.getMethod(), request.getRequestURI(), null, 1, "调整用户角色", CurrentUser.clientIp(request));
         return Result.ok();

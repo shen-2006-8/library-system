@@ -29,6 +29,10 @@ public class UserService {
     private static final Set<String> ROLES = new HashSet<>(Arrays.asList(
             "READER", "LIBRARIAN", "ADMIN", "FINANCE"));
 
+    /** 非 READER 岗位变更的统一话术（前端据此转审批提案） */
+    public static final String NON_READER_ROLE_MSG =
+            "非READER岗位变更须走双人复核：请在「审批中心」提交授权变更，由另一名管理员批准";
+
     @Autowired
     private UserMapper userMapper;
 
@@ -109,12 +113,14 @@ public class UserService {
         if (!ROLES.contains(role)) {
             throw new BusinessException(400, "非法角色：" + role);
         }
-        // 三权分立：管理员角色不能在这里被改出去，也不能被改进来（须走双人复核）
-        if ("ADMIN".equals(exist.getRole()) && !"ADMIN".equals(role)) {
-            throw new BusinessException(403, "不能调整管理员账号的角色");
-        }
-        if (!"ADMIN".equals(exist.getRole()) && "ADMIN".equals(role)) {
-            throw new BusinessException(409, "授予系统管理员须双人复核，请在「审批中心」提交授权变更");
+        // 三权分立：岗位变更一律双人复核，只有"回到 READER"允许直接执行
+        if (!role.equals(exist.getRole())) {
+            if ("ADMIN".equals(exist.getRole())) {
+                throw new BusinessException(403, "不能调整管理员账号的角色");
+            }
+            if (!"READER".equals(role)) {
+                throw new BusinessException(409, NON_READER_ROLE_MSG);
+            }
         }
 
         exist.setRealName(dto.getRealName() == null ? exist.getRealName() : dto.getRealName().trim());
@@ -143,6 +149,29 @@ public class UserService {
         userMapper.updateProfile(exist);
     }
 
+    /**
+     * 管理员在用户管理页直接改角色：只允许"回到 READER"（降级不增权）。
+     * 任何进入 LIBRARIAN / FINANCE / ADMIN 的岗位变更都返回 409，由前端转审批提案。
+     */
+    @Transactional
+    public void changeRole(Long userId, String role) {
+        User exist = userMapper.selectById(userId);
+        if (exist == null) {
+            throw new BusinessException(404, "用户不存在");
+        }
+        if (!ROLES.contains(role)) {
+            throw new BusinessException(400, "非法角色：" + role);
+        }
+        if (!"READER".equals(role)) {
+            throw new BusinessException(409, NON_READER_ROLE_MSG);
+        }
+        updateRole(userId, role);
+    }
+
+    /**
+     * 唯一写入角色的内部通道：只允许 ApprovalService 在 PRIVILEGE 审批执行时调用，
+     * 不再暴露给控制器（避免绕过双人复核）。
+     */
     @Transactional
     public void updateRole(Long userId, String role) {
         User exist = userMapper.selectById(userId);

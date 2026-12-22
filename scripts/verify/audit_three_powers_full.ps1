@@ -6,8 +6,8 @@ $mysql = 'C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe'
 $pwd_  = 'Shen2006@'
 
 # ---- 基线（探测前实测值） ----
-$baseline = @{ users=8; bookinfo=188; borrow_record=39; fee_record=10; sys_approval=8; operation_log=107; login_log=149; system_config=11 }
-$maxLogin = 431; $maxOp = 107; $maxAppr = 8
+$baseline = @{ users=8; bookinfo=188; borrow_record=39; fee_record=10; sys_approval=8; operation_log=107; login_log=129; system_config=11 }
+$maxLogin = 411; $maxOp = 107; $maxAppr = 8
 
 function Login($user) {
   $s = New-Object Microsoft.PowerShell.Commands.WebRequestSession
@@ -58,6 +58,10 @@ $cases = @(
   @{ n='A8'; who='admin'; m='Put';    p='/api/admin/users/3/role'; b='{"role":"ADMIN"}'; c=409; like='双人复核'; why='把别人提成 ADMIN' }
   @{ n='A9'; who='admin'; m='Put';    p='/api/admin/users/18/password'; b='{"password":"123456"}'; c=403; like=''; why='动其他 ADMIN 密码' }
   @{ n='A10';who='admin'; m='Delete'; p='/api/admin/users/18';                              c=403; like=''; why='删除其他 ADMIN' }
+  @{ n='A11';who='admin'; m='Put';    p='/api/admin/users/14/role'; b='{"role":"LIBRARIAN"}'; c=409; like='双人复核'; why='把读者提成馆员（新增：非 READER 岗位一律 409）' }
+  @{ n='A12';who='admin'; m='Put';    p='/api/admin/users'; b='{"id":14,"username":"wang","realName":"王小明","role":"FINANCE"}'; c=409; like='双人复核'; why='走用户编辑接口旁路改岗位（新增守卫）' }
+  @{ n='A13';who='admin'; m='Put';    p='/api/admin/users/14/role'; b='{"role":"READER"}'; c=200; like=''; why='同级/降级到 READER 直接生效（不增权）' }
+  @{ n='L8'; who='librarian'; m='Put'; p='/api/admin/users/14/role'; b='{"role":"READER"}'; c=403; like=''; why='馆员不能改岗位（即便只是降级）' }
   # ============ 2. 图书管理员不能做 ============
   @{ n='L1'; who='librarian'; m='Post'; p='/api/fees/15/refund'; b='{}';                    c=404; like=''; why='退款（系统无退款入口）' }
   @{ n='L2'; who='librarian'; m='Put';  p='/api/admin/config'; b='{"key":"fee.daily.rate","value":"0"}'; c=403; like='审批链'; why='馆员直改费率' }
@@ -120,6 +124,19 @@ $rb = Call $R 'Get' '/api/borrows'
 $foreign = @($rb.data | Where-Object { $_.userId -ne 3 }).Count
 "读者借阅条数=$(@($rb.data).Count) 含他人记录=$foreign （应为 0）"
 
+# ---- 角色变更链路：提议 → 另一管理员复核 → 系统落地 → 回滚 ----
+$roleBefore = ((M "SELECT role FROM users WHERE id=14;") | Select-Object -First 1).Trim()
+$rp = Call $A 'Post' '/api/approvals' '{"bizType":"PRIVILEGE","bizKey":"ROLE-14","title":"角色调整（wang → 图书管理员）","payload":{"userId":14,"role":"LIBRARIAN"}}'
+"角色链 1 提议       code=$($rp.code) id=$($rp.data.id) status=$($rp.data.status)"
+$sa = Call $A 'Post' "/api/approvals/$($rp.data.id)/approve" '{}'
+"角色链 2 提议人自审 code=$($sa.code) msg=$($sa.msg)"
+$aa = Call $AU 'Post' "/api/approvals/$($rp.data.id)/approve" '{"remark":"核验：另一管理员复核"}'
+"角色链 3 他人复核   code=$($aa.code) status=$($aa.data.status)"
+$roleAfter = ((M "SELECT role FROM users WHERE id=14;") | Select-Object -First 1).Trim()
+"角色链 4 实际角色   $roleBefore -> $roleAfter （应为 READER -> LIBRARIAN）"
+M "UPDATE sys_user_role SET role_code='$roleBefore' WHERE user_id=14; UPDATE users SET role='$roleBefore' WHERE id=14;" | Out-Null
+$roleBack = ((M "SELECT role FROM users WHERE id=14;") | Select-Object -First 1).Trim()
+"角色链 5 回滚后     $roleBack （应回到 READER）"
 # ---- 清理夹具：撤销 + 删除 ----
 foreach ($id in @($wId, $prId, $cfId)) {
   Call $L 'Post' "/api/approvals/$id/cancel" '{}' | Out-Null
@@ -146,4 +163,7 @@ foreach ($k in $baseline.Keys) {
 
 $stat = $rows | Group-Object 判定 | ForEach-Object { "$($_.Name)=$($_.Count)" }
 "`n统计：总探测 $($rows.Count) 项；" + ($stat -join '；')
+
+
+
 

@@ -112,6 +112,8 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import { listUsers, createUser, updateUser, resetUserPassword, blockUser, unblockUser, removeUser } from '../api/user'
+import { proposeApproval } from '../api/approval'
+import { warn, ok } from '../utils/toast'
 
 const roleOptions = [
   { code: 'READER', name: '读者' },
@@ -182,7 +184,41 @@ async function onSave() {
   try {
     const payload = { ...form }
     if (modal.editing) {
-      const res = await updateUser({ ...payload, id: modal.editing.id })
+      const editing = modal.editing
+      const originRole = editing.role
+      const roleChanged = form.role !== originRole
+
+      // 非 READER 岗位变更：先保住资料字段，再把岗位变更转成 PRIVILEGE 审批
+      if (roleChanged && form.role !== 'READER') {
+        const confirmed = window.confirm(
+          `把「${editing.username}」从「${roleName(originRole)}」调整为「${roleName(form.role)}」？\n\n` +
+          '非 READER 岗位变更须走双人复核：确认后提交审批，由另一名管理员批准后由系统自动生效。'
+        )
+        if (!confirmed) {
+          modal.saving = false
+          return
+        }
+        const saved = await updateUser({ ...payload, role: originRole, id: editing.id })
+        if (saved.code === 409) { warn(saved.message); return }
+        if (saved.code !== 200) throw new Error(saved.message)
+
+        const res = await proposeApproval({
+          bizType: 'PRIVILEGE',
+          bizKey: 'ROLE-' + editing.id,
+          title: `角色调整（${editing.username} → ${roleName(form.role)}）`,
+          reason: '用户管理页发起岗位变更',
+          payload: { userId: editing.id, role: form.role }
+        })
+        if (res.code === 409) { warn(res.message); return }
+        if (res.code !== 200) throw new Error(res.message)
+        closeModal()
+        load()
+        ok('已提交审批中心，需另一名管理员复核后生效')
+        return
+      }
+
+      const res = await updateUser({ ...payload, id: editing.id })
+      if (res.code === 409) { warn(res.message); return }
       if (res.code !== 200) throw new Error(res.message)
     } else {
       const res = await createUser(payload)
