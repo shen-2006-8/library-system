@@ -26,7 +26,7 @@ import java.util.Set;
  * 权责映射：
  *   PRIVILEGE   管理员提议 → 另一管理员复核（role:approve）→ 系统执行
  *   FEE_WAIVER  图书管理员按业务事实提议（fee:propose）→ 财务审批（fee:approve）→ 系统核销
- *   CONFIG_RULE 图书管理员/财务提议（config:propose）→ 管理员复核并执行
+ *   CONFIG_RULE 图书管理员/财务提议（config:propose）→ 管理员复核（置 APPROVED）→ 另一名管理员执行
  *   CONFIG_FEE  图书管理员/财务提议 → 财务审核 → 管理员执行（费率三段）
  */
 @Service
@@ -174,9 +174,12 @@ public class ApprovalService {
         approval.setApproveRemark(remark);
         approval.setApproveTime(LocalDateTime.now());
 
-        // 执行角色与审批角色一致（或 SYSTEM）时，审批即落地；费率类留给管理员单独执行
-        boolean autoExecute = "SYSTEM".equals(approval.getExecutorRole())
-                || approver.getRole().equals(approval.getExecutorRole());
+        // 执行角色与审批角色一致（或 SYSTEM）时，审批即落地；
+        // CONFIG_RULE 例外：复核只置 APPROVED，必须由第三名管理员单独执行（与费率、减免、授权口径一致）
+        boolean fourEyesRequired = TYPE_CONFIG_RULE.equals(approval.getBizType());
+        boolean autoExecute = !fourEyesRequired
+                && ("SYSTEM".equals(approval.getExecutorRole())
+                    || approver.getRole().equals(approval.getExecutorRole()));
         if (autoExecute) {
             applyExecution(approval, approver, "SYSTEM".equals(approval.getExecutorRole()));
         } else {
@@ -200,6 +203,9 @@ public class ApprovalService {
         }
         if (approval.getProposerId().equals(executor.getId())) {
             throw new BusinessException(403, "不能执行自己提交的事项");
+        }
+        if (approval.getApproverId() != null && approval.getApproverId().equals(executor.getId())) {
+            throw new BusinessException(403, "不能执行自己复核的事项，须由提议人、复核人之外的第三名管理员执行");
         }
         RoleGuard.requirePerm(executor, "config:manage", "只有系统管理员可以执行参数写入");
         applyExecution(approval, executor, false);

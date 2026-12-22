@@ -44,7 +44,7 @@
           <input v-model="form.value" class="input" placeholder="如 30" />
         </div>
         <p class="muted small">
-          提示：以 overdue.fee 开头的费率项，需财务审核后再由管理员执行；其余业务参数由管理员直接复核执行。
+          提示：以 overdue.fee 开头的费率项，需财务审核后再由管理员执行；其余业务参数由管理员复核后，再由另一名管理员执行（复核人不能自己落地）。
         </p>
       </template>
 
@@ -182,6 +182,7 @@ function canExecute(row) {
   return row.status === 'APPROVED'
     && row.executorRole === userStore.role
     && row.proposerId !== userStore.userId
+    && row.approverId !== userStore.userId
 }
 
 function canCancel(row) {

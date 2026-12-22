@@ -181,6 +181,9 @@ async function onSave() {
   }
   modal.saving = true
   modal.error = ''
+  // phase 用于区分"保存资料"与"提交审批"两步各自的失败，避免第二步失败时用户误以为资料没存
+  let phase = 'save'
+  let roleFlow = false
   try {
     const payload = { ...form }
     if (modal.editing) {
@@ -190,6 +193,7 @@ async function onSave() {
 
       // 非 READER 岗位变更：先保住资料字段，再把岗位变更转成 PRIVILEGE 审批
       if (roleChanged && form.role !== 'READER') {
+        roleFlow = true
         const confirmed = window.confirm(
           `把「${editing.username}」从「${roleName(originRole)}」调整为「${roleName(form.role)}」？\n\n` +
           '非 READER 岗位变更须走双人复核：确认后提交审批，由另一名管理员批准后由系统自动生效。'
@@ -202,6 +206,8 @@ async function onSave() {
         if (saved.code === 409) { warn(saved.message); return }
         if (saved.code !== 200) throw new Error(saved.message)
 
+        // 第一步已落库，从这里起失败都属"资料已保存、审批未提交"
+        phase = 'propose'
         const res = await proposeApproval({
           bizType: 'PRIVILEGE',
           bizKey: 'ROLE-' + editing.id,
@@ -227,7 +233,18 @@ async function onSave() {
     closeModal()
     load()
   } catch (e) {
-    modal.error = e.message
+    let message
+    if (roleFlow && phase === 'propose') {
+      message = '资料已保存，岗位变更未提交成功，请到审批中心重新提交'
+    } else if (roleFlow) {
+      message = '保存失败，未提交岗位变更'
+    } else {
+      message = '保存失败：' + (e && e.message ? e.message : '请稍后重试')
+    }
+    modal.error = message
+    warn(message)
+    // 资料已落库但提案失败：刷新列表，让用户看到真实已保存的资料
+    if (roleFlow && phase === 'propose') load()
   } finally {
     modal.saving = false
   }

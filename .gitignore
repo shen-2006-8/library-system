@@ -2,6 +2,8 @@
 bussiness-vue3/node_modules/
 bussiness-vue3/dist/
 bussiness-server/target/
+# F 盘句柄异常时 mvn clean 删不掉 target，只能改名绕过，改名后的目录同样不提交
+bussiness-server/target*/
 *.war
 
 # ---------- 敏感配置（真实密码只在本机，绝不提交） ----------
