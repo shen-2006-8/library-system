@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.imeic.book.dao.SysApprovalMapper">
+
+    <resultMap id="approvalMap" type="com.imeic.book.entity.SysApproval">
+        <id property="id" column="id"/>
+        <result property="bizType" column="biz_type"/>
+        <result property="bizKey" column="biz_key"/>
+        <result property="title" column="title"/>
+        <result property="payload" column="payload"/>
+        <result property="reason" column="reason"/>
+        <result property="proposerId" column="proposer_id"/>
+        <result property="proposerName" column="proposer_name"/>
+        <result property="proposerRole" column="proposer_role"/>
+        <result property="approverRole" column="approver_role"/>
+        <result property="executorRole" column="executor_role"/>
+        <result property="status" column="status"/>
+        <result property="approverId" column="approver_id"/>
+        <result property="approverName" column="approver_name"/>
+        <result property="approveRemark" column="approve_remark"/>
+        <result property="approveTime" column="approve_time"/>
+        <result property="executorId" column="executor_id"/>
+        <result property="executorName" column="executor_name"/>
+        <result property="executeTime" column="execute_time"/>
+        <result property="createTime" column="create_time"/>
+    </resultMap>
+
+    <sql id="baseColumns">
+        id, biz_type, biz_key, title, payload, reason,
+        proposer_id, proposer_name, proposer_role, approver_role, executor_role,
+        status, approver_id, approver_name, approve_remark, approve_time,
+        executor_id, executor_name, execute_time, create_time
+    </sql>
+
+    <insert id="insert" parameterType="com.imeic.book.entity.SysApproval"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_approval (biz_type, biz_key, title, payload, reason,
+                                  proposer_id, proposer_name, proposer_role,
+                                  approver_role, executor_role, status, create_time)
+        VALUES (#{bizType}, #{bizKey}, #{title}, #{payload}, #{reason},
+                #{proposerId}, #{proposerName}, #{proposerRole},
+                #{approverRole}, #{executorRole}, #{status}, #{createTime})
+    </insert>
+
+    <select id="selectById" resultMap="approvalMap">
+        SELECT <include refid="baseColumns"/> FROM sys_approval WHERE id = #{id}
+    </select>
+
+    <select id="selectList" resultMap="approvalMap">
+        SELECT <include refid="baseColumns"/>
+        FROM sys_approval
+        <where>
+            <if test="bizType != null and bizType != ''">AND biz_type = #{bizType}</if>
+            <if test="status != null and status != ''">AND status = #{status}</if>
+        </where>
+        ORDER BY id DESC
+        LIMIT 200
+    </select>
+
+    <update id="update" parameterType="com.imeic.book.entity.SysApproval">
+        UPDATE sys_approval
+        SET status = #{status},
+            approver_id = #{approverId},
+            approver_name = #{approverName},
+            approve_remark = #{approveRemark},
+            approve_time = #{approveTime},
+            executor_id = #{executorId},
+            executor_name = #{executorName},
+            execute_time = #{executeTime}
+        WHERE id = #{id}
+    </update>
+
+</mapper>

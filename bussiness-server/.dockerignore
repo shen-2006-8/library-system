@@ -1,0 +1,5 @@
+# 构建产物与本机配置，不进 Docker 构建上下文
+target/
+.idea/
+*.iml
+src/main/resources/jdbc-local.properties

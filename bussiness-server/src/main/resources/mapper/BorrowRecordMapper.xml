@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.imeic.book.dao.BorrowRecordMapper">
+
+    <resultMap id="recordMap" type="com.imeic.book.entity.BorrowRecord">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="bookId" column="book_id"/>
+        <result property="borrowDate" column="borrow_date"/>
+        <result property="dueDate" column="due_date"/>
+        <result property="returnDate" column="return_date"/>
+        <result property="status" column="status"/>
+        <result property="active" column="active"/>
+        <result property="renewCount" column="renew_count"/>
+        <result property="overdueFee" column="overdue_fee"/>
+        <result property="feeStatus" column="fee_status"/>
+        <result property="createTime" column="create_time"/>
+        <result property="bookName" column="book_name"/>
+        <result property="username" column="username"/>
+    </resultMap>
+
+    <sql id="infoColumns">
+        br.id, br.user_id, br.book_id, br.borrow_date, br.due_date, br.return_date,
+        br.status, br.active, br.renew_count, br.overdue_fee, br.fee_status, br.create_time,
+        b.bookname AS book_name, u.username AS username
+    </sql>
+
+    <select id="selectAllWithInfo" resultMap="recordMap">
+        SELECT <include refid="infoColumns"/>
+        FROM borrow_record br
+        LEFT JOIN bookinfo b ON br.book_id = b.id
+        LEFT JOIN users u ON br.user_id = u.id
+        ORDER BY br.borrow_date DESC
+    </select>
+
+    <select id="selectByUserId" resultMap="recordMap">
+        SELECT <include refid="infoColumns"/>
+        FROM borrow_record br
+        LEFT JOIN bookinfo b ON br.book_id = b.id
+        LEFT JOIN users u ON br.user_id = u.id
+        WHERE br.user_id = #{userId}
+        ORDER BY br.borrow_date DESC
+    </select>
+
+    <select id="selectById" resultMap="recordMap">
+        SELECT <include refid="infoColumns"/>
+        FROM borrow_record br
+        LEFT JOIN bookinfo b ON br.book_id = b.id
+        LEFT JOIN users u ON br.user_id = u.id
+        WHERE br.id = #{id}
+    </select>
+
+    <select id="countActiveByUser" resultType="long">
+        SELECT COUNT(*) FROM borrow_record WHERE user_id = #{userId} AND active = 1
+    </select>
+
+    <select id="countActiveByUserAndBook" resultType="long">
+        SELECT COUNT(*) FROM borrow_record
+        WHERE user_id = #{userId} AND book_id = #{bookId} AND active = 1
+    </select>
+
+    <insert id="insert" parameterType="com.imeic.book.entity.BorrowRecord" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO borrow_record (user_id, book_id, borrow_date, due_date, return_date, status, active,
+                                   renew_count, overdue_fee, fee_status, create_time)
+        VALUES (#{userId}, #{bookId}, #{borrowDate}, #{dueDate}, #{returnDate}, #{status}, #{active},
+                #{renewCount}, #{overdueFee}, #{feeStatus}, #{createTime})
+    </insert>
+
+    <update id="update" parameterType="com.imeic.book.entity.BorrowRecord">
+        UPDATE borrow_record
+        SET borrow_date = #{borrowDate},
+            due_date = #{dueDate},
+            return_date = #{returnDate},
+            status = #{status},
+            active = #{active},
+            renew_count = #{renewCount},
+            overdue_fee = #{overdueFee},
+            fee_status = #{feeStatus}
+        WHERE id = #{id}
+    </update>
+
+    <select id="countAll" resultType="long">
+        SELECT COUNT(*) FROM borrow_record
+    </select>
+
+    <select id="countActive" resultType="long">
+        SELECT COUNT(*) FROM borrow_record WHERE active = 1
+    </select>
+
+    <select id="countByStatus" resultType="long">
+        SELECT COUNT(*) FROM borrow_record WHERE status = #{status}
+    </select>
+
+    <select id="countByMonth" resultType="map">
+        SELECT DATE_FORMAT(borrow_date, '%Y-%m') AS month, COUNT(*) AS count
+        FROM borrow_record
+        GROUP BY DATE_FORMAT(borrow_date, '%Y-%m')
+        ORDER BY month
+    </select>
+
+    <select id="countByStatusGroup" resultType="map">
+        SELECT status, COUNT(*) AS count FROM borrow_record GROUP BY status
+    </select>
+
+</mapper>

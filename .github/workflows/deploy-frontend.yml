@@ -1,0 +1,72 @@
+name: Deploy Frontend to GitHub Pages
+
+# 只要 bussiness-vue3 有改动就重新构建并发布到 GitHub Pages
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'bussiness-vue3/**'
+      - '.github/workflows/deploy-frontend.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 同一时间只允许一个发布任务，避免并发覆盖
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bussiness-vue3
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: bussiness-vue3/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        env:
+          # GitHub Pages 子路径：/仓库名/
+          VITE_BASE_PATH: /${{ github.event.repository.name }}/
+          # 后端域名写在仓库 Settings → Secrets and variables → Actions → Variables 里
+          # 变量名 VITE_API_BASE_URL，值形如 https://library-server.onrender.com（不要带 /bussiness-server）
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://your-service.onrender.com' }}
+        run: npm run build
+
+      - name: 404 fallback
+        # 路由已改 hash 模式，正常刷新不需要回退；这里多留一份，防止有人直接访问静态子路径
+        run: cp dist/index.html dist/404.html
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: bussiness-vue3/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,31 @@
+# Render Blueprint：在 Render 控制台选 "New → Blueprint" 指向本仓库即可自动创建服务
+# 也可以不用这个文件，直接 New → Web Service 手动选 Docker 并填同样的环境变量
+services:
+  - type: web
+    name: library-server          # 部署后域名形如 https://library-server.onrender.com
+    runtime: docker
+    plan: free
+    region: singapore             # 国内访问相对近；免费套餐可选区域以控制台为准
+    branch: main
+    dockerfilePath: ./bussiness-server/Dockerfile
+    dockerContext: ./bussiness-server
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      # 数据库（Railway / 腾讯云 / OCI 都能用），值在 Render 控制台里填，不要写进仓库
+      - key: DB_URL
+        sync: false               # sync: false = 创建时要求手动填值，不存明文到仓库
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      # 允许跨域的前端域名。留空时默认放行任意 https://*.github.io
+      # 想收紧就填：https://<用户名>.github.io
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      # 设为 true 时不再自动放行 *.github.io，只认上面 CORS_ALLOWED_ORIGINS 里列出的域名
+      - key: CORS_STRICT
+        value: "false"
+      # 统一时区与编码，避免中文乱码
+      - key: TZ
+        value: Asia/Shanghai

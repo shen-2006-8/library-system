@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.imeic.book.dao.BookMapper">
+
+    <resultMap id="bookMap" type="com.imeic.book.entity.Book">
+        <id property="id" column="id"/>
+        <result property="bookname" column="bookname"/>
+        <result property="isbn" column="isbn"/>
+        <result property="author" column="author"/>
+        <result property="category" column="category"/>
+        <result property="price" column="price"/>
+        <result property="publish" column="publish"/>
+        <result property="pic" column="pic"/>
+        <result property="date" column="date"/>
+        <result property="stock" column="stock"/>
+        <result property="status" column="status"/>
+        <result property="locationFloor" column="location_floor"/>
+        <result property="locationShelf" column="location_shelf"/>
+        <result property="locationPosition" column="location_position"/>
+        <result property="createTime" column="create_time"/>
+    </resultMap>
+
+    <sql id="columns">
+        id, bookname, isbn, author, category, price, publish, pic, date, stock, status,
+        location_floor, location_shelf, location_position, create_time
+    </sql>
+
+    <select id="selectList" resultMap="bookMap">
+        SELECT <include refid="columns"/>
+        FROM bookinfo
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (bookname LIKE CONCAT('%', #{keyword}, '%')
+                     OR author LIKE CONCAT('%', #{keyword}, '%')
+                     OR isbn LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="isbn != null and isbn != ''">
+                AND isbn LIKE CONCAT('%', #{isbn}, '%')
+            </if>
+            <if test="category != null and category != ''">
+                AND category = #{category}
+            </if>
+            <if test="role == 'READER'">
+                AND stock > 0
+            </if>
+        </where>
+        ORDER BY id DESC
+    </select>
+
+    <select id="selectById" resultMap="bookMap">
+        SELECT <include refid="columns"/>
+        FROM bookinfo
+        WHERE id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="com.imeic.book.entity.Book" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO bookinfo (bookname, isbn, author, category, price, publish, pic, date, stock, status,
+                              location_floor, location_shelf, location_position, create_time)
+        VALUES (#{bookname}, #{isbn}, #{author}, #{category}, #{price}, #{publish}, #{pic}, #{date}, #{stock}, #{status},
+                #{locationFloor}, #{locationShelf}, #{locationPosition}, #{createTime})
+    </insert>
+
+    <update id="updateBasic" parameterType="com.imeic.book.entity.Book">
+        UPDATE bookinfo
+        SET bookname = #{bookname},
+            isbn = #{isbn},
+            author = #{author},
+            category = #{category},
+            publish = #{publish},
+            location_floor = #{locationFloor},
+            location_shelf = #{locationShelf},
+            location_position = #{locationPosition}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updatePrice" parameterType="com.imeic.book.entity.Book">
+        UPDATE bookinfo SET price = #{price} WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM bookinfo WHERE id = #{id}
+    </delete>
+
+    <update id="deductStock">
+        UPDATE bookinfo SET stock = stock - 1 WHERE id = #{id} AND stock > 0
+    </update>
+
+    <update id="returnStock">
+        UPDATE bookinfo SET stock = stock + 1 WHERE id = #{id}
+    </update>
+
+    <update id="markBorrowedOut">
+        UPDATE bookinfo SET status = 'BORROWED_OUT' WHERE id = #{id} AND stock &lt;= 0
+    </update>
+
+    <update id="markAvailable">
+        UPDATE bookinfo SET status = 'AVAILABLE'
+        WHERE id = #{id} AND stock > 0 AND status NOT IN ('OFF_SHELF', 'MAINTENANCE')
+    </update>
+
+    <select id="countAll" resultType="long">
+        SELECT COUNT(*) FROM bookinfo
+    </select>
+
+</mapper>

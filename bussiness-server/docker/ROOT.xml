@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  ROOT 应用的容器级配置（只在 Docker/Render 里生效，不影响本机 Tomcat 开发）
+
+  1) CookieProcessor sameSiteCookies="none"
+     前端在 *.github.io、后端在 *.onrender.com，属于「跨站」请求。
+     浏览器默认的 SameSite=Lax 不会在跨站请求里带 JSESSIONID，登录状态会一直丢。
+     设成 None 后必须同时是 Secure（HTTPS），所以下面的 RemoteIpValve 负责让 Tomcat 知道自己是 https。
+
+  2) RemoteIpValve protocolHeader="x-forwarded-proto"
+     Render 在前面做 TLS 终结，Tomcat 收到的是 http。
+     Tomcat 相信了这个头之后 request.isSecure()=true，Session Cookie 才会自动带上 Secure 属性。
+
+     internalProxies=".*" 必须显式写：RemoteIpValve 默认只信任 10.x/192.168.x/172.16-31.x 等内网来源。
+     Render 的负载均衡源地址不保证落在这些网段，一旦不被信任，X-Forwarded-Proto 就被忽略，
+     Cookie 不带 Secure，浏览器会直接丢弃 SameSite=None 的 Cookie → 表现为「登录成功但立刻变回未登录」。
+-->
+<Context>
+    <CookieProcessor className="org.apache.tomcat.util.http.Rfc6265CookieProcessor"
+                     sameSiteCookies="none"/>
+
+    <Valve className="org.apache.catalina.valves.RemoteIpValve"
+           internalProxies=".*"
+           protocolHeader="x-forwarded-proto"
+           remoteIpHeader="x-forwarded-for"/>
+</Context>

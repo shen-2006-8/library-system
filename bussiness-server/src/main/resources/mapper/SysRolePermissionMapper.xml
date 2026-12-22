@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.imeic.book.dao.SysRolePermissionMapper">
+
+    <resultMap id="relationMap" type="com.imeic.book.entity.SysRolePermission">
+        <id property="id" column="id"/>
+        <result property="roleCode" column="role_code"/>
+        <result property="permissionCode" column="permission_code"/>
+        <result property="createTime" column="create_time"/>
+    </resultMap>
+
+    <select id="listByRoleCodes" resultMap="relationMap">
+        SELECT id, role_code, permission_code, create_time
+        FROM sys_role_permission
+        WHERE role_code IN
+        <foreach collection="roleCodes" item="code" open="(" close=")" separator=",">
+            #{code}
+        </foreach>
+    </select>
+
+    <select id="selectPermCodesByRoleCodes" resultType="string">
+        SELECT DISTINCT permission_code
+        FROM sys_role_permission
+        WHERE role_code IN
+        <foreach collection="roleCodes" item="code" open="(" close=")" separator=",">
+            #{code}
+        </foreach>
+    </select>
+
+    <delete id="deleteByRoleCode">
+        DELETE FROM sys_role_permission WHERE role_code = #{roleCode}
+    </delete>
+
+    <insert id="insert" parameterType="com.imeic.book.entity.SysRolePermission">
+        INSERT INTO sys_role_permission (role_code, permission_code, create_time)
+        VALUES (#{roleCode}, #{permissionCode}, #{createTime})
+    </insert>
+
+</mapper>

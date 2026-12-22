@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.imeic.book.dao.FeeRecordMapper">
+
+    <resultMap id="feeMap" type="com.imeic.book.entity.FeeRecord">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="borrowRecordId" column="borrow_record_id"/>
+        <result property="bookId" column="book_id"/>
+        <result property="bookName" column="book_name"/>
+        <result property="amount" column="amount"/>
+        <result property="feeDays" column="fee_days"/>
+        <result property="status" column="status"/>
+        <result property="payTime" column="pay_time"/>
+        <result property="remark" column="remark"/>
+        <result property="createTime" column="create_time"/>
+        <result property="username" column="username"/>
+        <result property="realName" column="real_name"/>
+    </resultMap>
+
+    <sql id="baseColumns">
+        f.id, f.user_id, f.borrow_record_id, f.book_id, f.book_name, f.amount, f.fee_days,
+        f.status, f.pay_time, f.remark, f.create_time,
+        u.username AS username, u.real_name AS real_name
+    </sql>
+
+    <select id="selectMine" resultMap="feeMap">
+        SELECT <include refid="baseColumns"/>
+        FROM fee_record f
+        LEFT JOIN users u ON f.user_id = u.id
+        WHERE f.user_id = #{userId}
+        ORDER BY f.create_time DESC
+    </select>
+
+    <select id="selectAll" resultMap="feeMap">
+        SELECT <include refid="baseColumns"/>
+        FROM fee_record f
+        LEFT JOIN users u ON f.user_id = u.id
+        ORDER BY f.create_time DESC
+    </select>
+
+    <select id="selectById" resultMap="feeMap">
+        SELECT <include refid="baseColumns"/>
+        FROM fee_record f
+        LEFT JOIN users u ON f.user_id = u.id
+        WHERE f.id = #{id}
+    </select>
+
+    <select id="selectUnpaidByBorrow" resultMap="feeMap">
+        SELECT <include refid="baseColumns"/>
+        FROM fee_record f
+        LEFT JOIN users u ON f.user_id = u.id
+        WHERE f.borrow_record_id = #{borrowRecordId} AND f.status = 'UNPAID'
+        LIMIT 1
+    </select>
+
+    <select id="selectByBorrow" resultMap="feeMap">
+        SELECT <include refid="baseColumns"/>
+        FROM fee_record f
+        LEFT JOIN users u ON f.user_id = u.id
+        WHERE f.borrow_record_id = #{borrowRecordId}
+    </select>
+
+    <insert id="insert" parameterType="com.imeic.book.entity.FeeRecord" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO fee_record (user_id, borrow_record_id, book_id, book_name, amount, fee_days,
+                                status, pay_time, remark, create_time)
+        VALUES (#{userId}, #{borrowRecordId}, #{bookId}, #{bookName}, #{amount}, #{feeDays},
+                #{status}, #{payTime}, #{remark}, #{createTime})
+    </insert>
+
+    <update id="update" parameterType="com.imeic.book.entity.FeeRecord">
+        UPDATE fee_record
+        SET amount = #{amount},
+            fee_days = #{feeDays},
+            status = #{status},
+            pay_time = #{payTime},
+            remark = #{remark}
+        WHERE id = #{id}
+    </update>
+
+    <select id="countUnpaidByUser" resultType="long">
+        SELECT COUNT(*) FROM fee_record WHERE user_id = #{userId} AND status = 'UNPAID'
+    </select>
+
+    <select id="countUnpaidByBorrow" resultType="long">
+        SELECT COUNT(*) FROM fee_record WHERE borrow_record_id = #{borrowRecordId} AND status = 'UNPAID'
+    </select>
+
+</mapper>
