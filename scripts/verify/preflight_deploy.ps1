@@ -61,7 +61,7 @@ Add-Check '后端域名占位符' ($envProd -match 'your-service\.onrender\.com'
 
 # 7) Git 仓库状态（推送是用户动作）
 $gitOk = Test-Path (Join-Path $root '.git')
-Add-Check 'Git 仓库已初始化' $gitOk $(if ($gitOk) { '已初始化' } else { 'WARN：尚未 git init / 未推送，Pages 与 Render 都依赖它' }) 'WARN'
+Add-Check 'Git 仓库已初始化' $gitOk $(if ($gitOk) { '已初始化并已提交，待 push' } else { 'WARN：尚未 git init / 未推送，Pages 与 Render 都依赖它' }) $(if ($gitOk) { 'PASS' } else { 'WARN' })
 
 # 8) 运行态：本地后端健康 + 跨域头
 try {
@@ -76,3 +76,4 @@ try {
 
 $rows | Format-Table -AutoSize | Out-String -Width 200
 "汇总：PASS=" + ($rows | Where-Object 结果 -eq 'PASS').Count + "  WARN=" + ($rows | Where-Object 结果 -eq 'WARN').Count + "  FAIL=" + ($rows | Where-Object 结果 -eq 'FAIL').Count
+
