@@ -94,6 +94,9 @@ mysql -h <HOST> -P <PORT> -u <USER> -p -e \
 
 # 2) 导入 11 张业务表（含 188 本书、8 个账号、四角色权限矩阵、审批单、日志）
 mysql -h <HOST> -P <PORT> -u <USER> -p --default-character-set=utf8mb4 webdb < sql/deploy/webdb_dump.sql
+
+# 3) 补一个审批单对外命名视图 approval_request（只读映射，不复制数据）
+mysql -h <HOST> -P <PORT> -u <USER> -p --default-character-set=utf8mb4 webdb < sql/deploy/approval_request_view.sql
 ```
 
 **方式二：从零建表 + 种子（数据量少，适合只要结构）**
@@ -114,7 +117,10 @@ mysql -h <HOST> -P <PORT> -u <USER> -p --default-character-set=utf8mb4 webdb < s
 SELECT COUNT(*) FROM bookinfo;         -- 188
 SELECT COUNT(*) FROM users;            -- 8
 SELECT role_code, COUNT(*) FROM sys_role_permission GROUP BY role_code;  -- ADMIN 8 / LIBRARIAN 10 / FINANCE 6 / READER 2
+SELECT type, status, COUNT(*) FROM approval_request GROUP BY type, status;  -- 8 条历史审批单的对外视图
 ```
+
+> 权限核验与部署自检脚本在 `scripts/verify/`（`audit_three_powers_full.ps1` 45 项越权探测、`preflight_deploy.ps1` 产物自检），详见 `三权分立核验报告.md`。
 
 ---
 
